@@ -1,2 +1,2 @@
 # Install this only in a separate CUDA training environment, not ingest\.venv.
-rfdetr[train,onnx]
+rfdetr[train,onnx,augment]
