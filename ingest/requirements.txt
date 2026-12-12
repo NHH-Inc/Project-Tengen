@@ -21,3 +21,6 @@ opencv-python-headless>=4.10
 # Team identification only. The binding is useless without the Tesseract binary, so a
 # machine that has this but not that still runs -- every track just stays unattributed.
 pytesseract>=0.3.13
+# Optional: only `attribute_tracks --llm-escalate` (roster multiple-choice bumper reading).
+# Not installed by default; the pipeline runs fully without it.
+# anthropic

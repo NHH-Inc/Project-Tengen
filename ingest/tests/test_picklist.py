@@ -1,4 +1,4 @@
-"""The alliance-pick engine (PLAN-2026 section 7): profiles -> our own pick list and pick calls.
+"""The alliance-pick engine: profiles -> our own pick list and pick calls.
 
 Synthetic profiles, so each piece is pinned alone: power from shots/match, conflict from shared
 auto cells and scoring zones, and the ranking that trades the two off.

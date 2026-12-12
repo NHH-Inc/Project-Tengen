@@ -5,7 +5,7 @@ import { useTeamProfiles } from '../state/useTeamProfiles';
 import { DEFAULT_MAX_SPEED_FTPS, defaultParams, poseAt, reached, simulateMatch, type SimRobot } from '../lib/sim';
 import fieldBackgroundUrl from '../assets/field-heatmap-background.png';
 
-// The interactive field sim (PLAN-2026 §2; docs/SIM-DESIGN.md). Pick an attacker and a defender,
+// The interactive field sim (docs/SIM-DESIGN.md). Pick an attacker and a defender,
 // and watch the match play out: the attacker drives to its best shooting spot, the defender shadows
 // and blocks it. The physics (motion limits + robot-robot blocking) run client-side in lib/sim.ts,
 // a TypeScript port of the Python sim core. Everything is in the alliance frame the profiles use.

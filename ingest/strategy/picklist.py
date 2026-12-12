@@ -1,4 +1,4 @@
-"""Alliance-selection engine: our own pick list and pick calls (PLAN-2026 section 7).
+"""Alliance-selection engine: our own pick list and pick calls.
 
 Ignores the official rankings and builds our own, from the profiles: rank every available team as a
 partner by offensive power minus how much it would conflict with us, simulate a pick, and judge

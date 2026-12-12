@@ -1,6 +1,6 @@
-# §2 Simulation / prediction testbed — design
+# Simulation / prediction testbed — design
 
-**Status (2026-10-31):** **§2 is built.** All four tiers (T0–T3) are shipped as a Python core in
+**Status (2026-10-31):** **built.** All four tiers (T0–T3) are shipped as a Python core in
 `ingest/sim/` (real motion, realistic corners, robot-robot blocking/defense, and a config-driven
 scoring framework), and the **interactive web view is shipped too** (`web/src/views/Sim.tsx`, on a
 TypeScript port of the motion core in `web/src/lib/sim.ts`): pick an attacker and a defender and
@@ -8,14 +8,14 @@ watch the match animate, with the defender's delay on the attacker read out live
 code but **data** — the 2026 point values in the season config (fill them in and scoring comes
 alive) — plus optional richer scoring once the game rules are final. See §3 and `ingest/sim/`.
 
-Decided in [PLAN-2026 §2](PLAN-2026.md): **the full physics field sim (b)**, not just the lightweight
-replay (a). This doc records how we get there in a way that pays off early and doesn't balloon.
+Decided: **the full physics field sim**, not just a lightweight
+replay. This doc records how we get there in a way that pays off early and doesn't balloon.
 
 ---
 
 ## 1. What it's actually for
 
-From the chat and the plan, the sim exists to **test predictions**:
+The sim exists to **test predictions**:
 
 - "If we think team X runs auto Y, replay it and check." — does a predicted auto actually clear the
   pieces we think it does, in the time it has?
@@ -36,7 +36,7 @@ changes a *strategy* answer. That single rule decides most of the scope below.
   by these.
 - **Geometry** (`contracts/strategy/<season>.json`) — field size, zones, lanes, hub positions.
 - **Season config** — auto/teleop/endgame seconds.
-- **AdvantageScope export** (`advantagescope.py`, §4) — already turns per-robot pose timeseries into a
+- **AdvantageScope export** (`ingest/strategy/advantagescope.py`) — already turns per-robot pose timeseries into a
   `.wpilog`. The sim can emit its output in the *same* shape, so a simulated match plays back in
   AdvantageScope next to the real one.
 - **Web `FieldSketch` + heat-map canvas** — the rendering surface for an interactive sim.
@@ -94,7 +94,7 @@ This reuses the same tracks the heatmaps use, so there's ground truth for free.
 ## 6. Proposed phasing
 
 - **Phase 0 (T0):** replay predicted + actual paths on one field, time-aligned, in the web; emit to
-  AdvantageScope. Ships the validation harness. *(This is the (a) work the §2 note said to do first.)*
+  AdvantageScope. Ships the validation harness.
 - **Phase 1 (T1):** motion model with per-team velocity/accel/turn limits + a waypoint controller;
   validate against real autos; expose "simulate this predicted auto" in the web.
 - **Phase 2 (T2):** robot–robot blocking, so defense scenarios run; roleplay UI ("defend 254").

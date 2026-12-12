@@ -136,8 +136,7 @@ v3's (0.544), and v3 finds all six robots in 64.5% of held-out frames against v1
 is the warning: 1,017 machine-labelled frames took it from v1's 41.0% down to 13.8%.
 
 If it wins: set it `current`, the old one `retired`, point the desktop and API defaults at it,
-commit the registry, the scores and the regenerated `docs/status` and `docs/MODELS.md`, and post it:
-
+and commit the registry, the scores and the regenerated `docs/status` and `docs/MODELS.md`.
 
 If it loses: keep it as `retired` in the registry anyway. A model that did not work, with its
 numbers, stops someone from trying the same thing again.

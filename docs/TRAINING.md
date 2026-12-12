@@ -43,7 +43,7 @@ pipeline and they all "find robots."
 |---|---|---|---|
 | **Ollama VLMs** (`qwen3-vl:4b`, `qwen2.5vl:7b`, `gemma3:4b`) | General "look at an image and describe it" models | **Guessing** first-draft boxes so a human isn't starting from a blank frame | Any machine, locally |
 | **SAM 3.1** (optional) | Meta's segmentation model — "outline the thing I described" | A *second opinion* on those first-draft boxes | An NVIDIA PC only |
-| **RF-DETR** | A real object detector | **The actual product.** This is the model that ships and that C++ runs | Trained on an NVIDIA PC |
+| **RF-DETR** | A real object detector | An Apache-2.0 detector the C++ analyzer can run. The shipped detector is currently YOLO11 (see [MODELS.md](MODELS.md)) | Trained on an NVIDIA PC |
 
 The key thing: **only RF-DETR is trained, and only RF-DETR is deployed.** The other two never run
 in production and never touch the database. They exist purely to save human labelling time — they
@@ -52,8 +52,9 @@ produce guesses, a human fixes the guesses, and the fixed version becomes RF-DET
 Why not just deploy the Ollama models directly? They're too slow (seconds per frame, and we need
 5 frames/second across hours of video), they're not box detectors by design, and they disagree
 with each other. Why not deploy SAM? Same speed problem, plus a licence that isn't Apache 2.0.
-RF-DETR is Apache 2.0, fast, and purpose-built for exactly this. (See `DECISIONS.md` — we
-specifically avoided Ultralytics YOLO because AGPL-3.0 would infect the whole project.)
+RF-DETR is Apache 2.0, fast, and purpose-built for exactly this. (This pipeline avoided
+Ultralytics YOLO because it is AGPL-3.0. The current detector, robot-v3, is a YOLO11 model all the
+same; [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md) says what that means.)
 
 ## The pipeline, as a story
 

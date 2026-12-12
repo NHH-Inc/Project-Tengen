@@ -18,11 +18,11 @@ Three sources, in descending order of how much they are actually known:
     known alliance. Reading it back gives 98-33 on a frame that shows 98-33, and the red score is
     monotonic across 35 readings.
 
-**Why this does not emit shots yet.** Points are not shots. Turning "+5 to red" into a number of
-`shot_made` needs `point_values` from the season config, and every value in 2026.json is a zero
-placeholder -- nobody has filled them in. Dividing by a made-up number would produce confident
-shot counts that are wrong, which is worse than none. So scoring *moments* are surfaced for a
-human to attribute, and the shot arithmetic switches itself on the day the config is real.
+**Points are not shots.** Turning "+5 to red" into a number of `shot_made` needs `point_values`
+from the season config. Until 2026-12-11 every value in 2026.json was a zero placeholder, and
+dividing by a made-up number would have produced confident shot counts that are wrong. The values
+are now measured from official score breakdowns (each fuel is 1 point), so the shot arithmetic is
+on; a season whose values are still zero gets scoring *moments* for a human to attribute instead.
 
 Even without it, the timeline is worth having: it turns "watch two and a half minutes and spot the
 scores" into "check these twelve moments", which is the difference between a scout keeping up with
@@ -244,8 +244,8 @@ def scoring_moments(timeline: list[tuple[float, int]], alliance: str) -> list[di
 def shots_from_points(points: int, phase: str, config: dict) -> int | None:
     """How many made shots a point increase represents, or None when that is not knowable.
 
-    Returns None whenever the season's point values are missing or zero, which is the case for
-    2026: every entry in the config is a placeholder. Dividing by a guessed value would turn one
+    Returns None whenever the season's point values are missing or zero (2026's were, until they
+    were measured from official score breakdowns). Dividing by a guessed value would turn one
     scoring moment into a confident and wrong number of shots, and every per-team accuracy figure
     downstream would inherit it. Doc 0 is explicit -- do not invent values.
     """

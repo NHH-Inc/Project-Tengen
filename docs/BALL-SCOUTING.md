@@ -103,8 +103,7 @@ residual and camera validity intervals. Two decoded tags must remain near their 
 positions. A recently verified pose survives up to 3 seconds of unreadable tags, with retries
 every 0.1 seconds instead of every second. Detected cuts or timestamp gaps immediately discard
 that grace period; sustained tag loss also pauses counting. Returning to the calibrated view
-resumes it. The player hides stale goal regions during those intervals. See
-[automatic-goal validation](AUTO-GOALS-VALIDATION.md) for the real-match test and commands.
+resumes it. The player hides stale goal regions during those intervals.
 
 Goal counting runs independently of launch counting in `training/goal_scoring.py`. It can
 count a visible basket entry even when the launch was hidden or its ball track was lost.

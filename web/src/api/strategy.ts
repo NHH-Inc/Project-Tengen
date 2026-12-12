@@ -96,7 +96,7 @@ export interface ZoneScore {
 }
 
 // Where a team scores across matches, weighted toward recent matches, practice scoring kept.
-// See ingest/strategy/heatmap.py and docs/PLAN-2026.md section 5.
+// See ingest/strategy/heatmap.py.
 export interface ScoringMap {
   cell_ft: number;
   recency_half_life_matches: number;
@@ -109,7 +109,7 @@ export interface ScoringMap {
 }
 
 // Where a team drives in autonomous, over OFFICIAL matches only (practice auto is noise -- the
-// team is testing routines). See ingest/strategy/heatmap.py auto_map and docs/PLAN-2026.md section 5.
+// team is testing routines). See ingest/strategy/heatmap.py auto_map.
 export interface AutoMap {
   cell_ft: number;
   recency_half_life_matches: number;

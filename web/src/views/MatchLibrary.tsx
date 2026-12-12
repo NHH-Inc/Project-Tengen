@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import type { Job } from '../contracts';
 import { STATUS_LABEL, fmtAgo, fmtSigned, parseMatchKey } from '../lib/format';
 
-// The browsable library of scanned matches (docs/PLAN-2026.md section 3): every analysed match,
+// The browsable library of scanned matches: every analysed match,
 // grouped by event and sortable by match order or by when it was scanned. Clicking a match opens
 // it into the normal analysis views. The data is the job list the queue already loads -- this is a
 // second, match-first lens on it, not a new fetch. Multi-robot path overlays live on the Heat map

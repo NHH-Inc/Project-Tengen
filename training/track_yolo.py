@@ -20,6 +20,7 @@ from training.ball_scouting import (
     load_ball_scouting_config,
     write_shot_records,
 )
+from training.field_slots import Detection as SlotDetection, FieldSlotTracker
 
 
 # Normalized coordinates of the yellow-marked upper broadcast panel in the supplied reference.
@@ -1408,6 +1409,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--model", required=True)
     parser.add_argument("--homography", help="calibration JSON for carpet positions and speed")
     parser.add_argument(
+        "--field-slots", action=argparse.BooleanOptionalAction, default=True,
+        help="layer the fixed-3v3 field-slot tracker over ByteTrack for stable identities "
+             "(adds a slot_id to each sample; needs calibration for field positions)")
+    parser.add_argument(
         "--auto-homography",
         action="store_true",
         help="fit a carpet mapping from AprilTags in the stream without writing media to disk",
@@ -1807,11 +1812,16 @@ def main() -> int:
     # both finite files and never-ending streams without rewriting the complete output every
     # frame.
     publish_interval = max(1, int(round(fps)))
+    # The fixed-3v3 field-slot tracker (training/field_slots.py) runs over the field positions that
+    # ByteTrack+ReID produce, assigning each frame's detections to 6 stable slots. It needs carpet
+    # coordinates, so it only runs when calibration solved a mapper.
+    slot_tracker = FieldSlotTracker(fps=max(1.0, fps)) if args.field_slots and mapper is not None else None
     for frame_index, result in enumerate(results):
         # ``frame_index`` is the sampled-frame index; preserve the original video frame number
         # in shot evidence and snapshot annotations for later review.
         source_frame_index = frame_index * args.frame_stride
         timestamp = round(frame_index / fps, 6)
+        frame_slot_dets: list[tuple[dict, SlotDetection]] = []
         height, width = result.orig_img.shape[:2]
         if frame_index == 0 and ball_analyzer is not None:
             effective_config = ball_config_path
@@ -1987,6 +1997,19 @@ def main() -> int:
                 sample.pop("track_id", None)
                 sample.pop("bbox_normalized", None)
                 tracks.setdefault(track_id, []).append(sample)
+                # Collect this detection for the field-slot pass: it needs a carpet position and a
+                # known alliance to join one of the six slots. The sample dict is kept by reference,
+                # so the slot_id written below lands on the stored sample.
+                if slot_tracker is not None and "field_x" in sample and alliance in ("red", "blue"):
+                    frame_slot_dets.append(
+                        (sample, SlotDetection(x=float(sample["field_x"]),
+                                               y=float(sample["field_y"]), alliance=alliance)))
+        if slot_tracker is not None and frame_slot_dets:
+            slot_tracker.update([d for _, d in frame_slot_dets], timestamp)
+            for det_index, (sample, _) in enumerate(frame_slot_dets):
+                slot_id = slot_tracker.last_assignment.get(det_index)
+                if slot_id is not None:
+                    sample["slot_id"] = slot_id
         alliances = resolved_alliances(alliance_votes)
         visible_track_ids = eligible_track_ids(tracks, alliances, suppressed_stationary_ids)
         if ball_analyzer is not None:

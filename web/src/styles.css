@@ -464,7 +464,7 @@ td.blue { color: #79c0ff; }
 .team-key form { display: flex; gap: 6px; }
 .team-key input { flex: 1; min-width: 0; }
 
-/* Match library (docs/PLAN-2026.md section 3): a match-first browse over the job list. */
+/* Match library: a match-first browse over the job list. */
 .library-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: 4px 0 14px; }
 .library-controls label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
 .library-controls select { background: var(--panel-2); border: 1px solid var(--line); color: var(--text); border-radius: 6px; padding: 4px 6px; }
@@ -492,7 +492,7 @@ td.blue { color: #79c0ff; }
 .to-library { margin-right: 8px; background: var(--panel-2); border: 1px solid var(--line); color: var(--muted); border-radius: 7px; padding: 4px 9px; font-size: 12px; }
 .to-library:hover { color: var(--text); border-color: var(--blue); }
 
-/* Match plan + pick list (PLAN-2026 sections 6/7), surfacing the strategy engines in the UI. */
+/* Match plan + pick list, surfacing the strategy engines in the UI. */
 .plan-pick { display: grid; gap: 8px; margin: 4px 0 12px; }
 .plan-row { display: flex; align-items: flex-start; gap: 10px; }
 .plan-tag { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; padding: 3px 7px;
@@ -513,6 +513,176 @@ table.picklist td.team { font-weight: 600; }
 table.picklist td.score { color: #79c0ff; font-weight: 600; }
 .linkish { background: none; border: none; color: var(--accent); padding: 0; font-size: 12px; text-decoration: underline; cursor: pointer; }
 
-/* Field sim (PLAN-2026 section 2): the interactive scenario view. */
+/* Field sim: the interactive scenario view. */
 .sim-controls { display: flex; align-items: center; gap: 10px; margin: 10px 0 4px; }
 .sim-controls input[type="range"] { accent-color: var(--accent); }
+
+/* ================================================================ workspace shell (2026-12) */
+/* Two workspaces under one top bar: Strategy (event-level, needs no video) and Matches (the
+   library, the player and per-match review). */
+
+.shell { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100%; }
+.shell > .app { height: 100%; min-height: 0; }
+.app.single { grid-template-columns: minmax(0, 1fr); }
+.app.single .main { padding: 18px clamp(14px, 3vw, 40px) 40px; }
+.app.single .main > * { max-width: 1240px; margin-left: auto; margin-right: auto; }
+
+.topbar {
+  display: flex; align-items: center; gap: 18px; padding: 0 16px; height: 46px;
+  background: #0a0c11; border-bottom: 1px solid var(--line);
+}
+.topbar-brand { font-weight: 700; letter-spacing: 0.02em; display: flex; align-items: center; gap: 8px; }
+.topbar-mark { display: block; width: 26px; height: 26px; flex: none; }
+.topbar-nav { display: flex; gap: 4px; height: 100%; }
+.topbar-nav button {
+  background: none; border: none; border-radius: 0; height: 100%; padding: 0 12px;
+  color: var(--muted); border-bottom: 2px solid transparent; font-weight: 600;
+}
+.topbar-nav button:hover:not(:disabled) { background: none; color: var(--text); }
+.topbar-nav button.on { color: var(--text); border-bottom-color: var(--accent); }
+.topbar-nav .count {
+  margin-left: 6px; font-size: 11px; padding: 0 6px; border-radius: 999px;
+  background: var(--panel-2); border: 1px solid var(--line); color: var(--muted);
+}
+.topbar-tag { margin-left: auto; font-size: 12px; }
+@media (max-width: 640px) { .topbar-tag { display: none; } }
+
+/* ---------------------------------------------------------------- strategy hub */
+
+.hub { display: grid; gap: 12px; }
+.hub-head { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.hub-title { display: grid; gap: 4px; }
+.hub-title h1 { margin: 0; font-size: 22px; letter-spacing: -0.01em; }
+.trust {
+  font-size: 12px; color: var(--green); background: rgba(63, 191, 127, 0.07);
+  border: 1px solid rgba(63, 191, 127, 0.3); border-radius: 999px; padding: 2px 10px; width: fit-content;
+}
+.event-pick { margin-left: auto; display: grid; gap: 3px; font-size: 12px; min-width: min(340px, 100%); }
+.event-pick select { background: var(--panel); }
+
+.subnav {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+}
+.subnav button { border-radius: 999px; font-size: 13px; background: transparent; border-color: transparent; color: var(--muted); }
+.subnav button:hover:not(:disabled) { color: var(--text); background: var(--panel-2); border-color: var(--line); }
+.subnav button.on { background: var(--accent); border-color: var(--accent); color: #08101f; font-weight: 600; }
+.subnav-group {
+  font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted);
+  padding: 0 4px 0 8px; opacity: 0.8;
+}
+.subnav-group:not(:first-child) { margin-left: 8px; border-left: 1px solid var(--line); padding-left: 14px; }
+
+.panel h2 { font-size: 16px; }
+.panel .small { font-size: 12px; margin: 0 0 8px; }
+
+/* team entry */
+.matchup { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; align-items: start; }
+.matchup:not(:has(.swap)) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 760px) { .matchup, .matchup:not(:has(.swap)) { grid-template-columns: 1fr; } .swap { justify-self: center; } }
+.swap { margin-top: 22px; font-size: 16px; padding: 4px 10px; }
+.teams-input { display: grid; gap: 6px; padding: 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel-2); }
+.teams-input label { display: grid; gap: 4px; }
+.teams-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; color: var(--muted); }
+.teams-input.red { border-color: rgba(224, 85, 95, 0.45); } .teams-input.red .teams-label { color: var(--red); }
+.teams-input.blue { border-color: rgba(76, 140, 240, 0.5); } .teams-input.blue .teams-label { color: #79c0ff; }
+.teams-input.us { border-color: rgba(76, 140, 240, 0.5); } .teams-input.us .teams-label { color: #79c0ff; }
+.teams-input.them { border-color: rgba(224, 85, 95, 0.45); } .teams-input.them .teams-label { color: var(--red); }
+.team-chips { display: flex; flex-wrap: wrap; gap: 6px; min-height: 26px; }
+.team-chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 7px;
+  background: var(--bg); border: 1px solid var(--line); font-size: 12px; max-width: 100%;
+}
+.team-chip b { font-family: var(--mono); }
+.team-chip-name { color: var(--muted); max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.team-chip-rating { font-family: var(--mono); color: #79c0ff; }
+.team-chip.unknown { border-color: rgba(232, 185, 59, 0.5); }
+.team-chip.unknown .team-chip-name { color: var(--amber); }
+
+.controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin: 12px 0 4px; }
+.controls label { display: grid; gap: 3px; font-size: 12px; color: var(--muted); }
+.controls select, .controls input[type="text"] { width: auto; min-width: 150px; background: var(--bg); }
+.ranking-edit { display: grid; gap: 4px; font-size: 12px; margin-top: 10px; }
+.ranking-edit textarea {
+  width: 100%; resize: vertical; background: var(--bg); color: var(--text); border: 1px solid var(--line);
+  border-radius: 6px; padding: 6px 8px; font-family: var(--mono); font-size: 12px;
+}
+
+/* win bar + kpis */
+.winbar {
+  display: flex; height: 38px; border-radius: 9px; overflow: hidden; margin: 16px 0 12px;
+  border: 1px solid var(--line); font-weight: 700; font-size: 14px;
+}
+.winbar > div { display: flex; align-items: center; padding: 0 12px; min-width: 0; transition: width 0.25s ease; }
+.winbar-red { background: linear-gradient(90deg, #a8323b, var(--red)); color: #fff; }
+.winbar-blue { flex: 1; justify-content: flex-end; background: linear-gradient(90deg, var(--blue), #2a5fb8); color: #fff; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 6px 0 4px; }
+.kpi {
+  display: grid; gap: 2px; padding: 10px 12px; border-radius: 9px; background: var(--panel-2); border: 1px solid var(--line);
+}
+.kpi span { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.kpi b { font-size: 24px; font-family: var(--mono); letter-spacing: -0.02em; }
+.kpi small { font-size: 11px; color: var(--muted); }
+.kpi.red b { color: var(--red); } .kpi.blue b { color: #79c0ff; }
+
+table.picklist th.num, table.picklist td.num { text-align: right; }
+table.picklist .red-text { color: var(--red); } table.picklist .blue-text { color: #79c0ff; }
+table.picklist td.name-cell { font-family: var(--sans); max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+table.picklist td.plan-summary { font-family: var(--sans); }
+table.picklist td.mono { font-size: 12px; }
+table.picklist tr.clickable { cursor: pointer; }
+table.picklist tr.clickable:hover td { background: var(--panel-2); }
+table.picklist tr.subtotal td { border-top: 1px solid #36405a; font-weight: 600; }
+table.sortable th { cursor: pointer; user-select: none; }
+table.sortable th.sorted { color: var(--accent); }
+table.sortable th.sorted::after { content: " ↓"; }
+table.compare td:first-child { font-family: var(--sans); }
+table.compare td.win { color: var(--green); font-weight: 700; }
+table.compare td.lose { color: var(--muted); }
+
+.odds { display: inline-flex; align-items: center; gap: 7px; justify-content: flex-end; min-width: 92px; }
+.odds-bar { display: inline-block; width: 56px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.odds-bar > span { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+.odds-bar.red > span { background: var(--red); } .odds-bar.blue > span { background: var(--blue); }
+
+.callout { border-radius: 9px; padding: 12px 14px; margin: 14px 0 4px; border: 1px solid var(--line); background: var(--panel-2); }
+.callout-title { font-weight: 700; font-size: 15px; margin-bottom: 4px; }
+.callout-body { color: var(--muted); font-size: 13px; }
+.callout-body b { color: var(--text); font-family: var(--mono); }
+.callout.good { border-color: rgba(63, 191, 127, 0.45); background: rgba(63, 191, 127, 0.06); }
+.callout.warn-box { border-color: rgba(232, 185, 59, 0.5); background: rgba(232, 185, 59, 0.06); }
+.good-text { color: var(--green); }
+
+.alliance-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.alliance-card { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--panel-2); display: grid; gap: 4px; }
+.alliance-card.ours { border-color: var(--accent); background: #15233a; }
+.alliance-seed { font-size: 11px; font-weight: 700; color: var(--muted); }
+.alliance-teams { font-family: var(--mono); font-size: 13px; }
+.alliance-odds { display: flex; align-items: center; gap: 7px; font-size: 12px; }
+.alliance-odds b { font-family: var(--mono); }
+
+/* charts (dataviz rules: recessive grid, 2px lines, >=8px markers, surface ring, legend + direct labels) */
+.chart-wrap { position: relative; max-width: 620px; }
+.chart { width: 100%; height: auto; display: block; }
+.chart .grid { stroke: #222837; stroke-width: 1; }
+.chart .ref { stroke: #4a5470; stroke-width: 1.5; stroke-dasharray: 5 5; }
+.chart .axis { fill: var(--muted); font-size: 11px; font-family: var(--mono); }
+.chart .ref-label { font-size: 10px; font-family: var(--sans); }
+.chart .axis-title { fill: var(--muted); font-size: 11px; }
+.chart .series-label { fill: var(--text); font-size: 12px; font-weight: 600; }
+.chart-tip {
+  position: absolute; transform: translate(-50%, calc(-100% - 12px)); pointer-events: none;
+  background: #0a0c11; border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px;
+  font-size: 12px; white-space: nowrap; z-index: 2;
+}
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+
+/* the matches workspace: small screens stack, so give the sidebar form room to breathe */
+.new-job input[type="file"] { font-size: 12px; color: var(--muted); }
+.new-job input[type="file"]::file-selector-button {
+  background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 6px;
+  padding: 4px 10px; margin-right: 8px; cursor: pointer;
+}
+input[type="password"] {
+  background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; color: var(--text);
+}

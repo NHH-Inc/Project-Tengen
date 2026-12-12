@@ -98,11 +98,18 @@ periods, and knows the 2026 structure (auto 20s, teleop 140s including a 30s end
 Now the behaviour. From the located, time-aligned tracks, Tengen extracts **events** and
 **features**: shooting spots and how long a robot dwells there, volley timing (shots per trip),
 start position and auto path, which zones and lanes it uses, defense and who it marked, when it
-breaks for endgame. There are ~29 catalogued features.
+breaks for endgame, cycle times and late-match slowdown, pick-up sources, cycle time when defended,
+contact and pins, dead time, role (scorer, feeder, defender), alliance spacing and crowding. All 29
+catalogued features are built.
 - `ingest/strategy/features.py`, `ingest/strategy/timeline.py`, `ingest/action_extraction.py`,
   `ingest/extract_events.py`, shot stats in `ingest/shot_stats.py`.
+- Two optional files in a run folder add to the features when present: `fuel.json`
+  (`python -m ingest.fuel --run <RUN>`: each launch's share of the scoreboard's points, so a spot
+  has points per launch) and `official.json` (`python -m ingest.strategy official <RUN>`: each
+  team's climb from The Blue Alliance's per-robot breakdown, which the video cannot see).
 - Every feature is defined once in `ingest/strategy/catalogue.py` with a label and a date it was
-  added, which is what the "features built" status badge counts.
+  added, which is what the "features built" status badge counts. The same file lists the whole
+  project (`PROJECT`), which the "project" badge counts.
 
 ### Stage 6 — Profiles + counters: *"how does this team play, and how do we beat it?"*
 Features from many matches become a **team profile**, and profiles become **counters**. The rule
@@ -110,7 +117,9 @@ that keeps this honest: **every claim carries how many matches it rests on, and 
 video.** "Team 254 shoots from the left corner" means a lot more with "across 9 matches, here are
 the clips" attached.
 - `ingest/strategy/profile.py`. You can drive the whole layer from the command line:
-  `python -m ingest.strategy clock|timeline|features|profile|evaluate <RUN>`.
+  `python -m ingest.strategy clock|timeline|features|profile|evaluate|official <RUN>`. A profile
+  also says how **steady** a team is across matches (launch counts, volley timing, the same spot)
+  and summarises its behaviour: usual role, cycle slowdown, response to defense, climbs.
 
 That's the engine. Output is four kinds of data: **tracks** (who was where), **events** (what
 happened when), **shots** (launches and outcomes), and **strategy** (profiles/counters).
@@ -176,8 +185,8 @@ This is the part the chat was confused about, so here it is straight.
   on it in the browser" feature, nothing more.
 - **The ~100-match ceiling** everyone's worried about is purely the video copies filling the free
   Supabase bucket (50 MB-per-file limit, limited total). The position data is tiny by comparison.
-  So the storage decision in the plan is really "do we keep paying the video tax, and if so
-  where" — the data itself is not the problem. (See the plan, §Storage.)
+  So the storage question is really "do we keep paying the video tax, and if so where" — the
+  data itself is not the problem.
 
 **Security — what's actually in place** (`ingest/hosted.py`):
 - Reading and writing both require a **key** sent in a header (`X-Tengen-Key`), never in the URL
@@ -187,9 +196,9 @@ This is the part the chat was confused about, so here it is straight.
 - Video links are **signed, expiring tokens** scoped to one match, not the key.
 - Secrets live in Render/`.env`, never in the repo. The repo's `.gitignore` keeps weights, video,
   `.env`, and service-account JSON out.
-- This is a sane baseline, not a finished audit. Hardening is a named line in the plan.
+- This is a sane baseline, not a finished audit: a written threat model is still to do.
 
-Full detail: `docs/HOSTING.md`, `docs/WEB-AND-API.md`, `docs/media-streaming.md`.
+Full detail: `docs/CENTRAL-SETUP.md`, `docs/WEB-AND-API.md`, `docs/media-streaming.md`.
 
 ---
 
@@ -216,11 +225,11 @@ Full detail: `docs/HOSTING.md`, `docs/WEB-AND-API.md`, `docs/media-streaming.md`
 | Understand the engine's stages | `ingest/yolo_orchestrator.py`, `ingest/orchestrator.py` |
 | See what the API offers | routes in `ingest/main.py` + `ingest/hosted.py` |
 | Touch detection/tracking | `training/track_yolo.py`, `docs/TRACKING-IDENTITY.md` |
-| Touch strategy | `ingest/strategy/`, `docs/STRATEGY-PLAN.md` |
+| Touch strategy | `ingest/strategy/`, `docs/FEATURES.md` |
 | Understand a data shape | `docs/frc-scouting-0-contract.md` (Doc 0), `contracts/` |
 | Improve the model | `docs/IMPROVING-THE-MODEL.md`, `training/registry/` |
 | Change the web app | `web/src/` (`App.tsx`, `views/`, `api/`) |
-| Hosting / deploy | `docs/HOSTING.md`, `ingest/hosted.py` |
+| Hosting / deploy | `docs/CENTRAL-SETUP.md`, `ingest/hosted.py` |
 
 If one sentence has to survive: **footage → six tracked robots → real-field positions →
 clock-aligned behaviour → profiles and counters, one engine behind three front-ends, with every
