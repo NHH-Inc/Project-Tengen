@@ -96,6 +96,9 @@ __pycache__/
 *.py[cod]
 *.db
 data/
+# ...except the web app's bundled data: the Strategy workspace imports web/src/data/outcome-<year>.json
+# at build time, so CI and the Pages build need it (regenerate: python -m ingest.strategy export-web).
+!web/src/data/
 
 # Local detector configuration points at locally trained model weights.
 analysis/config/detector.local.json
