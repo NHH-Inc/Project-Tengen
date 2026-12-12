@@ -59,7 +59,13 @@ STATIC_S = 20.0
 MIN_GAP_S = 2.0
 
 #: Higher first: a missed robot that later reappears is the clearest lesson.
-PRIORITY = {"hole": 0, "vanished": 1, "undersized": 2, "static": 3, "count_drop": 4, "flicker": 5}
+#: A box this far outside the field (feet, via the homography) is not on the field.
+OFF_FIELD_MARGIN_FT = 2.0
+#: ...and a track must spend this long out there: one bad projection is the homography, not the model.
+OFF_FIELD_S = 1.5
+
+PRIORITY = {"hole": 0, "vanished": 1, "off_field": 2, "undersized": 3, "static": 4, "count_drop": 5,
+            "flicker": 6}
 
 
 @dataclass(frozen=True)
@@ -79,8 +85,37 @@ def _in_gap(a: float, b: float, gaps) -> bool:
     return any(g.get("start", 0) < b and g.get("end", 0) > a for g in gaps)
 
 
-def find_moments(tracks: list[dict], duration: float, sample_rate: float | None = None) -> list[Moment]:
-    """Every moment worth a human look in one match, unranked."""
+def _off_field(box: dict, field: tuple[float, float], margin: float = OFF_FIELD_MARGIN_FT) -> bool:
+    x, y = box.get("field_x"), box.get("field_y")
+    if x is None or y is None:
+        return False
+    length, width = field
+    return x < -margin or y < -margin or x > length + margin or y > width + margin
+
+
+def _off_field_spans(boxes: list[dict], field: tuple[float, float]) -> list[tuple[float, float]]:
+    """Stretches of at least OFF_FIELD_S where the box maps outside the field."""
+    spans, start, last = [], None, None
+    for box in boxes:
+        if _off_field(box, field):
+            start = box["t"] if start is None else start
+            last = box["t"]
+        elif start is not None:
+            if last - start >= OFF_FIELD_S:
+                spans.append((start, last))
+            start = None
+    if start is not None and last - start >= OFF_FIELD_S:
+        spans.append((start, last))
+    return spans
+
+
+def find_moments(tracks: list[dict], duration: float, sample_rate: float | None = None,
+                 field: tuple[float, float] | None = None) -> list[Moment]:
+    """Every moment worth a human look in one match, unranked.
+
+    `field` is (length, width) in feet from the season config. With it, a robot-labelled box the
+    homography puts outside the field -- a drive team, field staff, a spectator -- is a false
+    positive worth a frame (`off_field`): a hard negative the next model learns to leave alone."""
     moments: list[Moment] = []
     sightings = []
     widths = sorted(b["w"] for track in tracks for b in track.get("boxes", []))
@@ -103,6 +138,9 @@ def find_moments(tracks: list[dict], duration: float, sample_rate: float | None 
                 moments.append(Moment(round(first["t"] + (k + 0.5) * length / max(1, int(length // 10)), 3),
                                       "undersized", track.get("track_id"), 1 - own_width / typical_width))
             continue
+        if field:
+            for start, end in _off_field_spans(boxes, field):
+                moments.append(Moment(round((start + end) / 2, 3), "off_field", track.get("track_id"), end - start))
         for start, end in _still_spans(boxes):
             moments.append(Moment(round((start + end) / 2, 3), "static", track.get("track_id"),
                                   end - start))
@@ -172,6 +210,18 @@ def select(moments: list[Moment], limit: int, gap: float = MIN_GAP_S) -> list[Mo
     return sorted(chosen, key=lambda m: m.t)
 
 
+def _field_size(job: dict) -> tuple[float, float] | None:
+    """(length, width) in feet from the job's season config, if there is one."""
+    season = job.get("season")
+    path = Path(__file__).resolve().parents[2] / "contracts" / "seasons" / f"{season}.json"
+    if not season or not path.is_file():
+        return None
+    config = json.loads(path.read_text(encoding="utf-8"))
+    if config.get("field_length_ft") and config.get("field_width_ft"):
+        return float(config["field_length_ft"]), float(config["field_width_ft"])
+    return None
+
+
 def _video_for(run: Path, job: dict) -> Path | None:
     for candidate in (run / "segment.mp4", Path(job.get("local_path") or "")):
         if candidate and candidate.is_file():
@@ -230,7 +280,7 @@ def main(argv=None) -> int:
         tracks = [json.loads(line) for line in (run / "tracks.jsonl").read_text(encoding="utf-8").splitlines()
                   if line.strip()]
         duration = float(job.get("duration") or max((b["t"] for t in tracks for b in t["boxes"]), default=0))
-        chosen = select(find_moments(tracks, duration), args.per_match)
+        chosen = select(find_moments(tracks, duration, field=_field_size(job)), args.per_match)
         name = f"{job.get('match_id') or run.name}".replace("/", "_")
         by_reason: dict[str, int] = {}
         for moment in chosen:

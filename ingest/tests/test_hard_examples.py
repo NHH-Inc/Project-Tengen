@@ -84,5 +84,28 @@ class SelectTests(unittest.TestCase):
         self.assertIn("flicker", [m.reason for m in select(many, limit=3)])
 
 
+
+class OffFieldTests(unittest.TestCase):
+    FIELD = (54.0, 26.6)
+
+    @staticmethod
+    def mapped(track_id, xs, start=0.0, rate=2):
+        return {"track_id": track_id, "gaps": [],
+                "boxes": [{"t": start + i / rate, "x": 0.5, "y": 0.5, "w": 0.06, "h": 0.06,
+                           "field_x": x, "field_y": 10.0} for i, x in enumerate(xs)]}
+
+    def test_a_robot_box_outside_the_field_is_a_hard_negative(self):
+        tracks = [self.mapped(1, [-8.0] * 10)]
+        found = [m for m in find_moments(tracks, 5, field=self.FIELD) if m.reason == "off_field"]
+        self.assertEqual(len(found), 1)
+
+    def test_one_bad_projection_is_not_enough(self):
+        tracks = [self.mapped(1, [10, 10, 70, 10, 10, 10, 10, 10, 10, 10])]
+        self.assertFalse([m for m in find_moments(tracks, 5, field=self.FIELD) if m.reason == "off_field"])
+
+    def test_without_a_field_size_nothing_is_called_off_field(self):
+        tracks = [self.mapped(1, [-8.0] * 10)]
+        self.assertFalse([m for m in find_moments(tracks, 5) if m.reason == "off_field"])
+
 if __name__ == "__main__":
     unittest.main()

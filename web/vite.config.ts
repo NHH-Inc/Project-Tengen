@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { resolve } from 'node:path';
+import { realpathSync } from 'node:fs';
 
 // Ports are doc 0 defaults: web dev server 5173, ingest API 8080.
 export default defineConfig({
@@ -26,7 +27,10 @@ export default defineConfig({
     },
     fs: {
       // The season config and fixtures live above web/ in the monorepo.
-      allow: [resolve(__dirname, '..')],
+      // Every spelling of the repo root: when it sits behind a junction/symlink, the config's
+      // __dirname and the process cwd can name the same folder by different paths.
+      allow: [...new Set([resolve(__dirname, '..'), realpathSync(resolve(__dirname, '..')),
+                          resolve(process.cwd(), '..'), resolve(process.cwd())])],
     },
   },
 

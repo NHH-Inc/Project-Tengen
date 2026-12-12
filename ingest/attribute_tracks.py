@@ -33,6 +33,7 @@ ROSTER_SAMPLES = 8
 MAX_READS_PER_TRACK = 60
 FRAGMENT_MERGE_MIN_CONFIDENCE = 0.75
 FRAGMENT_MAX_OVERLAP_SECONDS = 0.10
+HINDSIGHT_MERGE_MIN_CONFIDENCE = 0.5
 
 
 @dataclass(frozen=True)
@@ -53,9 +54,18 @@ def roster_for(job: dict, video_path: Path, duration: float, fps: float) -> tupl
     return scoreboard.read_roster(video_path, times, fps), "scoreboard_ocr"
 
 
-def gather_reads(video_path: Path, tracks: list[dict], fps: float) -> dict[int, tuple]:
-    """{track_id: (alliance observations, digit reads)} in one pass over the video."""
+def gather_timed_reads(video_path: Path, tracks: list[dict], fps: float,
+                       deinterlace_crops: bool = True, embedder=None,
+                       vectors: dict[int, list[tuple]] | None = None) -> dict[int, list[tuple]]:
+    """{track_id: [(t, alliance observation, digit reads)]} in one pass over the video.
+
+    Each crop is de-interlaced first (ingest/vision/deinterlace.py): on interlaced broadcasts a
+    moving bumper is a comb of offset lines that no reader can read. Progressive crops pass through
+    untouched. The reads keep their time so hindsight relabelling can vote per window, not per
+    track -- a track that swapped robots mid-match gets both names, each where it belongs."""
     import cv2
+
+    from .vision.deinterlace import deinterlace
 
     wanted: dict[int, list] = defaultdict(list)
     for track in tracks:
@@ -64,8 +74,7 @@ def gather_reads(video_path: Path, tracks: list[dict], fps: float) -> dict[int, 
         for box in boxes[::step]:
             wanted[int(round(box["t"] * fps))].append((track["track_id"], box))
 
-    colours: dict[int, list] = defaultdict(list)
-    reads: dict[int, list] = defaultdict(list)
+    timed: dict[int, list] = defaultdict(list)
     if not wanted:
         return {}
 
@@ -79,12 +88,63 @@ def gather_reads(video_path: Path, tracks: list[dict], fps: float) -> dict[int, 
             patch = crop_for(frame, box)
             if patch.size == 0:
                 continue
+            if deinterlace_crops:
+                patch, _ = deinterlace(patch)
+            if embedder is not None and vectors is not None:
+                # Same crop, same pass: an appearance vector costs no extra decoding.
+                vectors.setdefault(track_id, []).append((float(box["t"]), embedder.embed(patch)))
             alliance, digits = read_bumper(patch)
-            colours[track_id].append(alliance)
-            reads[track_id].extend(digits)
+            timed[track_id].append((float(box["t"]), alliance, list(digits)))
         index += 1
     capture.release()
-    return {t["track_id"]: (colours[t["track_id"]], reads[t["track_id"]]) for t in tracks}
+    return {t["track_id"]: timed.get(t["track_id"], []) for t in tracks}
+
+
+class FrameGrabber:
+    """Random access to frames by time, for the few frames the later passes need."""
+
+    def __init__(self, video_path: Path, fps: float):
+        import cv2
+        self._cv2 = cv2
+        self.capture = cv2.VideoCapture(str(video_path))
+        self.fps = fps
+        self._cache: dict[int, object] = {}
+
+    def __call__(self, t: float):
+        index = int(round(t * self.fps))
+        if index not in self._cache:
+            if len(self._cache) > 64:
+                self._cache.clear()
+            self.capture.set(self._cv2.CAP_PROP_POS_FRAMES, index)
+            ok, frame = self.capture.read()
+            self._cache[index] = frame if ok else None
+        return self._cache[index]
+
+    def close(self) -> None:
+        self.capture.release()
+
+
+def window_png(grab: FrameGrabber):
+    """crop(window) -> PNG bytes of the window's middle box, for the LLM reader."""
+    def crop(window):
+        import cv2
+        box = window.boxes[len(window.boxes) // 2]
+        frame = grab(float(box["t"]))
+        if frame is None:
+            return None
+        patch = crop_for(frame, box)
+        if patch.size == 0:
+            return None
+        ok, buffer = cv2.imencode(".png", patch)
+        return buffer.tobytes() if ok else None
+    return crop
+
+
+def gather_reads(video_path: Path, tracks: list[dict], fps: float) -> dict[int, tuple]:
+    """{track_id: (alliance observations, digit reads)}: the per-track view of the timed reads."""
+    timed = gather_timed_reads(video_path, tracks, fps)
+    return {tid: ([c for _, c, _ in reads], [d for _, _, ds in reads for d in ds])
+            for tid, reads in timed.items()}
 
 
 def _interval(track: dict) -> tuple[float, float]:
@@ -226,6 +286,26 @@ def main(argv=None) -> int:
     parser.add_argument(
         "--fragment-max-overlap", type=float, default=FRAGMENT_MAX_OVERLAP_SECONDS
     )
+    parser.add_argument(
+        "--reid", action=argparse.BooleanOptionalAction, default=True,
+        help="appearance embeddings let hindsight name windows no number was read in",
+    )
+    parser.add_argument("--reid-model", type=Path, default=None,
+                        help="learned ONNX embedder from training/train_reid.py (classical if absent)")
+    parser.add_argument(
+        "--llm-escalate", type=int, default=0, metavar="N",
+        help="ask Claude (roster multiple-choice) about up to N windows hindsight left unnamed; "
+             "needs `pip install anthropic` and credentials (ANTHROPIC_API_KEY or `ant auth login`)",
+    )
+    parser.add_argument("--llm-model", default=None, help="model id for --llm-escalate")
+    parser.add_argument(
+        # On 2026tuis_qm29 (same reads both ways): per-track voting named 2 of 6 teams and put a
+        # blue team on a red-bumpered robot for 8 boxes; hindsight named 4 of 6, agreed everywhere
+        # else, and had no concurrent duplicates. Appearance stays gated by a per-match self-check.
+        "--hindsight", action=argparse.BooleanOptionalAction, default=True,
+        help="re-identify per short window with the whole match as evidence and split tracks "
+             "whose identity swapped (ingest/vision/hindsight.py); --no-hindsight votes per track",
+    )
     args = parser.parse_args(argv)
     if not 0.0 <= args.fragment_merge_confidence <= 1.0:
         parser.error("--fragment-merge-confidence must be between zero and one")
@@ -252,17 +332,59 @@ def main(argv=None) -> int:
     if not roster["red"] and not roster["blue"]:
         print("no roster, so nothing constrains the reads; every track will stay unattributed")
 
-    gathered = gather_reads(video, tracks, fps)
-    attributed = attribute(
-        tracks,
-        gathered,
-        roster,
-        fps=fps,
-        reconciliation_config=ReconciliationConfig(
-            merge_min_confidence=args.fragment_merge_confidence,
-            max_overlap_seconds=args.fragment_max_overlap,
-        ),
+    config = ReconciliationConfig(
+        merge_min_confidence=args.fragment_merge_confidence,
+        max_overlap_seconds=args.fragment_max_overlap,
     )
+    embedder, vectors = None, {}
+    if args.hindsight and args.reid:
+        from .vision.reid import load_embedder
+        embedder = load_embedder(args.reid_model)
+    timed = gather_timed_reads(video, tracks, fps, embedder=embedder, vectors=vectors)
+    if args.hindsight:
+        from .vision.hindsight import cut_windows, hindsight
+        grab = FrameGrabber(video, fps)
+        embeddings = None
+        if embedder is not None:
+            from .vision.reid import embeddings_for_windows
+            windows = [w for track in tracks for w in cut_windows(track)]
+            embeddings = embeddings_for_windows(windows, vectors)
+            print(f"reid ({embedder.name}): {len(embeddings)} window embeddings")
+        result = hindsight(tracks, timed, roster, embeddings)
+        if args.llm_escalate > 0:
+            from .vision.roster_reader import DEFAULT_MODEL, ClaudeRosterReader, escalate_unsure, merge_reads
+            if not ClaudeRosterReader.available():
+                print("--llm-escalate skipped: the anthropic SDK is not installed (pip install anthropic)")
+            else:
+                reader = ClaudeRosterReader(model=args.llm_model or DEFAULT_MODEL,
+                                            cache_path=args.out.parent / "llm-reads.json",
+                                            max_calls=args.llm_escalate)
+                try:
+                    extra = escalate_unsure(result["windows"], window_png(grab), reader, roster,
+                                            max_calls=args.llm_escalate)
+                    timed = merge_reads(timed, extra)
+                    result = hindsight(tracks, timed, roster, embeddings)
+                    print(f"llm: {reader.calls} reads ({reader.model})")
+                except Exception as error:  # network/credentials: degrade, never fail the run
+                    print(f"--llm-escalate failed ({type(error).__name__}: {error}); keeping local result")
+        grab.close()
+        # Hindsight already enforced one-robot-per-team per moment and only names on decisive
+        # evidence, so its pieces merge at a lower confidence; overlap/alliance checks still apply.
+        hindsight_config = ReconciliationConfig(
+            merge_min_confidence=min(config.merge_min_confidence, HINDSIGHT_MERGE_MIN_CONFIDENCE),
+            max_overlap_seconds=config.max_overlap_seconds,
+        )
+        attributed = reconcile_ocr_fragments(result["tracks"], fps=fps, config=hindsight_config)
+        check = result.get("appearance_check")
+        if check:
+            print(f"appearance self-check: {check['right']}/{check['named']} anchors right "
+                  f"({'used' if check['trusted'] else 'NOT used: cannot separate these robots'})")
+        print(f"hindsight: {result['named_share']:.0%} of robot time named "
+              f"({', '.join(f'{k} {v}s' for k, v in sorted(result['seconds_by_source'].items()))})")
+    else:
+        gathered = {tid: ([c for _, c, _ in reads], [d for _, _, ds in reads for d in ds])
+                    for tid, reads in timed.items()}
+        attributed = attribute(tracks, gathered, roster, fps=fps, reconciliation_config=config)
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("w", encoding="utf-8") as handle:

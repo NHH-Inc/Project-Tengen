@@ -16,24 +16,20 @@ import { AccuracyPanel } from './views/Accuracy';
 import { AnalysisPanel } from './views/Analysis';
 import { HeatMap } from './views/HeatMap';
 import { MatchLibrary } from './views/MatchLibrary';
-import { MatchPlan } from './views/MatchPlan';
-import { PickList } from './views/PickList';
-import { Sim } from './views/Sim';
 import { StrategyPanel } from './views/Strategy';
-import { TeamProfiles } from './views/TeamProfiles';
+import { StrategyHub, type StrategyPage } from './views/StrategyHub';
 import { TeamStats } from './views/TeamStats';
 import { Timeline } from './views/Timeline';
 import { robotName } from './lib/tracks';
 import { fmtPercent } from './lib/format';
+import markUrl from './assets/tengen-mark.svg';
 
-type Tab = 'strategy' | 'profiles' | 'matchplan' | 'picklist' | 'sim' | 'timeline' | 'analysis' | 'teams' | 'heatmap' | 'accuracy' | 'export';
+// Per-match tabs only: event-level strategy lives in its own workspace (StrategyHub), so it works
+// without opening a match video first.
+type Tab = 'strategy' | 'timeline' | 'analysis' | 'teams' | 'heatmap' | 'accuracy' | 'export';
 
 const TABS: Array<[Tab, string]> = [
-  ['strategy', 'Strategy'],
-  ['profiles', 'Team profiles'],
-  ['matchplan', 'Match plan'],
-  ['picklist', 'Pick list'],
-  ['sim', 'Field sim'],
+  ['strategy', 'This match'],
   ['timeline', 'Timeline'],
   ['analysis', 'Analysis'],
   ['teams', 'Team stats'],
@@ -42,7 +38,51 @@ const TABS: Array<[Tab, string]> = [
   ['export', 'Export'],
 ];
 
+type Workspace = 'strategy' | 'matches';
+const STRATEGY_PAGES: StrategyPage[] = ['predict', 'findawin', 'copilot', 'ratings', 'accuracy', 'picklist', 'matchplan', 'profiles', 'sim'];
+
+/** #/strategy/<page> or #/matches -- so a strategy page can be linked and survives a reload. */
+function readRoute(): { workspace: Workspace; page: StrategyPage } {
+  const [, ws, page] = window.location.hash.replace(/^#/, '').split('/');
+  const strategyPage = STRATEGY_PAGES.includes(page as StrategyPage) ? (page as StrategyPage) : 'predict';
+  return { workspace: ws === 'matches' ? 'matches' : 'strategy', page: strategyPage };
+}
+
+function useRoute() {
+  const [route, setRoute] = useState(readRoute);
+  useEffect(() => {
+    const onHash = () => setRoute(readRoute());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+  const go = useCallback((workspace: Workspace, page?: StrategyPage) => {
+    window.location.hash = workspace === 'matches' ? '/matches' : `/strategy/${page ?? readRoute().page}`;
+  }, []);
+  return { ...route, go };
+}
+
+function TopBar({ workspace, onWorkspace, jobsCount }: {
+  workspace: Workspace; onWorkspace: (w: Workspace) => void; jobsCount: number;
+}) {
+  return (
+    <header className="topbar">
+      <div className="topbar-brand">
+        <img className="topbar-mark" src={markUrl} alt="" width={26} height={26} />
+        Tengen
+      </div>
+      <nav className="topbar-nav" aria-label="Workspace">
+        <button type="button" className={workspace === 'strategy' ? 'on' : ''} onClick={() => onWorkspace('strategy')}>Strategy</button>
+        <button type="button" className={workspace === 'matches' ? 'on' : ''} onClick={() => onWorkspace('matches')}>
+          Matches{jobsCount > 0 && <span className="count">{jobsCount}</span>}
+        </button>
+      </nav>
+      <span className="topbar-tag muted">FRC match intelligence</span>
+    </header>
+  );
+}
+
 export default function App() {
+  const route = useRoute();
   const jobsState = useJobs();
   const { jobs } = jobsState;
 
@@ -134,7 +174,23 @@ export default function App() {
     [jobs]
   );
 
+  if (route.workspace === 'strategy') {
+    return (
+      <div className="shell">
+        <TopBar workspace="strategy" onWorkspace={(w) => route.go(w)} jobsCount={jobs.length} />
+        <div className="app single">
+          <main className="main">
+            <StrategyHub page={route.page} onPage={(page) => route.go('strategy', page)}
+                         profileTeam={profileTeam} onProfileTeam={setProfileTeam} />
+          </main>
+        </div>
+      </div>
+    );
+  }
+
   return (
+    <div className="shell">
+    <TopBar workspace="matches" onWorkspace={(w) => route.go(w)} jobsCount={jobs.length} />
     <div className="app">
       <Sidebar
         jobs={jobs}
@@ -304,16 +360,10 @@ export default function App() {
                 refreshKey={match.corrections.length}
                 onOpenTeam={(team) => {
                   setProfileTeam(team);
-                  setTab('profiles');
+                  route.go('strategy', 'profiles');
                 }}
               />
             )}
-            {analysisComplete && tab === 'profiles' && (
-              <TeamProfiles team={profileTeam} onSelectTeam={setProfileTeam} />
-            )}
-            {analysisComplete && tab === 'matchplan' && <MatchPlan />}
-            {analysisComplete && tab === 'picklist' && <PickList />}
-            {analysisComplete && tab === 'sim' && <Sim />}
             {analysisComplete && tab === 'timeline' && (
               <Timeline
                 job={playable}
@@ -377,6 +427,7 @@ export default function App() {
           onPatchTrack={(trackId, team) => match.patchTrack(job.jobId, trackId, team)}
         />
       )}
+    </div>
     </div>
   );
 }
