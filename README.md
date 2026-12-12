@@ -9,6 +9,7 @@
 
 <p align="center">
   <a href="https://github.com/NHH-Inc/Project-Tengen/actions/workflows/ci.yml"><img src="https://github.com/NHH-Inc/Project-Tengen/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
   <a href="https://nhh-inc.github.io/Project-Tengen/progress.html#project"><img src="docs/status/badge-project.svg" alt="project"></a>
   <a href="https://nhh-inc.github.io/Project-Tengen/progress.html#features"><img src="docs/status/badge-features.svg" alt="features"></a>
   <a href="https://nhh-inc.github.io/Project-Tengen/progress.html"><img src="docs/status/badge-heldout.svg" alt="held-out"></a>
@@ -159,6 +160,16 @@ Details: [DESKTOP.md](docs/DESKTOP.md). The web app and ingest service:
 Built by FRC students: Justin ([@ComplexKing](https://github.com/ComplexKing)), Robert
 ([@rtrod](https://github.com/rtrod)) and Nathaniel ([@shenjiatv-jpg](https://github.com/shenjiatv-jpg)).
 Questions, footage and help are welcome in [GitHub issues](https://github.com/NHH-Inc/Project-Tengen/issues).
+
+## License
+
+Tengen's own source code and documentation are licensed under the [MIT License](LICENSE).
+
+Tengen builds on open-source projects that keep their own licenses; see
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). In particular, the robot detector is trained and
+run with Ultralytics YOLO (AGPL-3.0), so the trained model files and the Windows app, which bundles
+Ultralytics, are covered by AGPL-3.0 when they are shared. Datasets, field layouts and media keep
+their own licenses and attribution requirements.
 
 ## Credits and disclaimer
 
