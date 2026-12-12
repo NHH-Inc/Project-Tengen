@@ -18,7 +18,7 @@ from ingest.action_extraction import (
 
 CONFIG = {"auto_seconds": 15, "teleop_seconds": 135, "endgame_seconds": 20,
           "point_values": {"auto": {"shot_made_high": 0}, "teleop": {"shot_made_high": 0}}}
-REAL_2026 = CONFIG          # every point value in the shipped config is a zero placeholder
+REAL_2026 = CONFIG          # a zero-placeholder config, as 2026.json was before its values were measured
 
 
 class TestPhase:

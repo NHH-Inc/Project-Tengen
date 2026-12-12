@@ -38,8 +38,8 @@ def points_for(phase: str, goal: str | None, cfg: dict | None) -> int:
     means the model could not place the shot: it scores 0 rather than guessing, which keeps
     the accuracy comparison honest about what the pipeline actually knows.
 
-    Every value is a zero placeholder until the game is public; doc 0: "Do not invent values
-    to make a test pass."
+    A season whose values are all zero placeholders scores nothing; doc 0: "Do not invent values
+    to make a test pass." 2026's are measured from official score breakdowns.
     """
     if not cfg or not goal:
         return 0

@@ -20,6 +20,10 @@ AUTO_SAME_PATH_FT = 3.0
 DEFENSE_MATCH_S = 15.0
 #: Below this many matches with positions, tendencies are reported but no counter is offered.
 MIN_MATCHES_FOR_COUNTERS = 3
+#: Matches needed before consistency is judged at all.
+MIN_MATCHES_FOR_CONSISTENCY = 3
+#: Launches per match varying less than this (coefficient of variation) is a steady robot.
+STEADY_CV = 0.35
 
 
 def match_order(features: dict):
@@ -97,6 +101,8 @@ def build_profile(team_matches: list[dict], geometry: dict | None = None) -> dic
                 (m.get("endgame") or {}).get("stopped_scoring_before_endgame_s") for m in matches),
         },
     }
+    profile["consistency"] = consistency(matches)
+    profile["behaviour"] = behaviour(matches, located=[m for m in matches if "movement" in m])
     if geometry is not None:
         from .heatmap import auto_map, scoring_map
         profile["scoring_map"] = scoring_map(matches, geometry)
@@ -164,6 +170,84 @@ def build_profile(team_matches: list[dict], geometry: dict | None = None) -> dic
     profile["prediction"] = predict(tendencies, profile)
     profile["counters"] = counters(tendencies, profile)
     return profile
+
+
+def consistency(matches: list[dict]) -> dict:
+    """How much one match tells you about the next: spread of launches per match and volley
+    interval, and how often the favourite shooting spot is used. A steady robot can be planned
+    against from its median; a variable one needs its range."""
+    launches = [m["launches"]["total"] for m in matches]
+    intervals = [(m.get("shooting") or {}).get("median_volley_interval_s") for m in matches]
+    intervals = sorted(v for v in intervals if v is not None)
+    mean = sum(launches) / len(launches) if launches else 0.0
+    sd = (sum((x - mean) ** 2 for x in launches) / (len(launches) - 1)) ** 0.5 if len(launches) > 1 else None
+    cv = round(sd / mean, 2) if sd is not None and mean > 0 else None
+    spots = [[(p[0], p[1]) for p in (m.get("shooting") or {}).get("points", [])] for m in matches]
+    everything = [p for points in spots for p in points]
+    top = cluster_points(everything, SPOT_RADIUS_FT)[0]["centre"] if everything else None
+    used = [any(math.dist(p, top) <= SPOT_RADIUS_FT for p in points) for points in spots if points]
+    label = None
+    if len(matches) >= MIN_MATCHES_FOR_CONSISTENCY and cv is not None:
+        label = "steady" if cv <= STEADY_CV else "variable"
+    return {
+        "n_matches": len(matches),
+        "launches_mean": round(mean, 1) if launches else None,
+        "launches_cv": cv,
+        "volley_interval_range_s": [intervals[0], intervals[-1]] if intervals else None,
+        "top_spot_match_share": round(sum(used) / len(used), 2) if used else None,
+        "label": label,
+    }
+
+
+def behaviour(matches: list[dict], located: list[dict]) -> dict:
+    """The per-match behaviour features summarised across matches, each with its own n."""
+    def present(key, pool):
+        return [m[key] for m in pool if m.get(key)]
+
+    roles = present("role", matches)
+    cycling = present("cycling", matches)
+    made = present("made", matches)
+    sources = present("sources", located)
+    defended = present("defended", located)
+    contact = present("contact", located)
+    immobile = present("immobile", located)
+    spacing = present("alliance_spacing", located)
+    crowding = present("crowding", located)
+    climbs = [m["endgame"].get("climbed") for m in matches
+              if m.get("endgame") and m["endgame"].get("climbed") is not None]
+    levels: dict = {}
+    for m in matches:
+        level = (m.get("endgame") or {}).get("climb")
+        if level is not None:
+            levels[level] = levels.get(level, 0) + 1
+    role, role_n = _mode(r["role"] for r in roles if r["role"] != "unclear")
+    source, source_n = _mode(s["top"] for s in sources)
+    credited = sum(m["credited_launches"] for m in made)
+    return {
+        "role": {"role": role, "matches": role_n, "of": len(roles),
+                 "by_match": {r: sum(1 for x in roles if x["role"] == r) for r in sorted({x["role"] for x in roles})}},
+        "cycling": {"median_teleop_volleys": _median(c["teleop_volleys"] for c in cycling),
+                    "median_late_slowdown": _median(c["late_slowdown"] for c in cycling),
+                    "of": sum(1 for c in cycling if c["late_slowdown"] is not None)},
+        "source": {"area": source, "matches": source_n, "of": len(sources)},
+        "defended": {"median_slowdown": _median(d["slowdown"] for d in defended),
+                     "of": sum(1 for d in defended if d["slowdown"] is not None)},
+        "contact": {"median_contacts": _median(c["contacts"] for c in contact),
+                    "possible_pins": sum(c["possible_pins"] for c in contact), "of": len(contact)},
+        "immobile": {"matches": sum(1 for i in immobile if i["periods"]), "of": len(immobile),
+                     "median_immobile_s": _median(i["immobile_s"] for i in immobile)},
+        "alliance_spacing": {"median_partner_distance_ft": _median(s["median_partner_distance_ft"] for s in spacing),
+                             "median_same_area_share": _median(s["same_area_share"] for s in spacing),
+                             "of": sum(1 for s in spacing if s["instants"])},
+        "crowding": {"median_crowded_share": _median(c["crowded_share"] for c in crowding),
+                     "of": sum(1 for c in crowding if c["volleys_checked"])},
+        "climb": {"climbed": sum(1 for c in climbs if c), "of": len(climbs),
+                  "rate": round(sum(1 for c in climbs if c) / len(climbs), 2) if climbs else None,
+                  "levels": dict(sorted(levels.items()))},
+        "made": {"made": sum(m["made"] for m in made), "missed": sum(m["missed"] for m in made),
+                 "credited_launches": credited,
+                 "points_per_launch": round(sum(m["points"] or 0 for m in made) / credited, 2) if credited else None},
+    }
 
 
 def _launch_points(features: dict) -> list[dict]:

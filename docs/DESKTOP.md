@@ -118,9 +118,9 @@ An arbitrary local clip is assumed to begin at match time zero for phase/event p
 pre-match footage before analysis. Startup position alliance locking is disabled for arbitrary
 clips because a video can start mid-match.
 
-The current checked-in season file has placeholder scoring values. The desktop therefore says
-score comparison is unavailable instead of displaying a fabricated accuracy result. Verify and
-update season configuration before relying on reconstructed scores.
+The 2026 season file's scoring values were placeholders until they were measured from TBA score breakdowns on 2026-12-11 (`point_values_source` in the file says how).
+While a season's values are all zero, the desktop says score comparison is unavailable instead of
+displaying a fabricated accuracy result.
 
 ## Verification
 

@@ -1,6 +1,7 @@
 """Command line for the strategy layer.
 
     python -m ingest.strategy clock     RUN [RUN ...]   (read the scoreboard clock: needs Tesseract)
+    python -m ingest.strategy official  RUN [RUN ...]   (per-robot official results, e.g. climbs: needs TBA_API_KEY)
     python -m ingest.strategy timeline  RUN [RUN ...]
     python -m ingest.strategy features  RUN [RUN ...]
     python -m ingest.strategy profile   RUN [RUN ...] [--team 254] [--json out.json]
@@ -192,7 +193,7 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="python -m ingest.strategy", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command",
-                        choices=["clock", "timeline", "features", "profile", "heatmap",
+                        choices=["clock", "official", "timeline", "features", "profile", "heatmap",
                                  "advantagescope", "matchplan", "picklist", "sim", "evaluate"])
     parser.add_argument("runs", nargs="+")
     parser.add_argument("--team", type=int)
@@ -225,6 +226,29 @@ def main(argv=None) -> int:
                   f"{clock.support['auto']}+{clock.support['teleop']} of "
                   f"{clock.support['readings']} readings agree"
                   + "".join(f"\n  note: {n}" for n in clock.notes))
+        return 0
+
+    if args.command == "official":
+        try:
+            from .. import settings  # noqa: F401  -- loads ingest/.env (TBA_API_KEY) when dotenv is installed
+        except ImportError:
+            pass
+        from ..tba import TBAClient
+        client = TBAClient()
+        if not client.enabled:
+            print("TBA_API_KEY is not set.", file=sys.stderr)
+            return 1
+        for run in runs:
+            job = read_json(run / "job.json") if (run / "job.json").exists() else {}
+            season = read_json(SEASONS_DIR / f"{int(job.get('season') or 2026)}.json")
+            fields = season.get("official_robot_fields") or {}
+            results = client.robot_results(job.get("match_id") or "", fields) if fields else None
+            if not results:
+                print(f"{run.name}: no official per-robot results ({job.get('match_id') or 'no match id'})")
+                continue
+            (run / "official.json").write_text(json.dumps({str(k): v for k, v in results.items()},
+                                                          indent=1) + "\n", encoding="utf-8")
+            print(f"{run.name}: " + ", ".join(f"{team} {r.get('endgame_climb')}" for team, r in results.items()))
         return 0
 
     if args.command == "timeline":

@@ -7,6 +7,10 @@
   "endgame_seconds": 30,
   "game_pieces": ["coral", "algae"],
   "goals": ["l1", "l2", "l3", "l4", "processor", "net"],
+  "official_robot_fields": {
+    "endgame_climb": "endGameRobot{station}"
+  },
+  "no_climb_values": ["None", "Parked"],
   "point_values": {
     "auto":    { "shot_made_high": 0, "shot_made_low": 0 },
     "teleop":  { "shot_made_high": 0, "shot_made_low": 0 },

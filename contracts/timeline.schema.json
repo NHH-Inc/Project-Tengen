@@ -59,9 +59,12 @@
           "ax": { "type": ["number", "null"] },
           "ay": { "type": ["number", "null"] },
           "speed": { "type": ["number", "null"] },
-          "confidence": { "type": ["number", "null"] }
+          "confidence": { "type": ["number", "null"] },
+          "outcome": { "enum": ["made", "missed", "unknown", null], "description": "Ball-tracking outcome, from shots.jsonl." },
+          "points": { "type": ["number", "null"], "description": "This launch's share of the scoreboard's points, from fuel.json when computed." }
         }
       }
-    }
+    },
+    "official": { "type": ["object", "null"], "description": "This team's per-robot official results (official.json), e.g. its climb." }
   }
 }

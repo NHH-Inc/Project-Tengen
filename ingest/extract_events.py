@@ -167,16 +167,16 @@ def main(argv=None) -> int:
     worklist.write_text(json.dumps({
         "match_id": job["match_id"],
         "note": ("Each entry is a confirmed rise in an alliance's score, read off the broadcast. "
-                 "'shots' is null wherever the season config's point_values are placeholders, "
-                 "which is every entry for 2026 -- a point total is not a shot count, and "
-                 "guessing the unit would make every accuracy figure downstream wrong. Fill in "
-                 "contracts/seasons/2026.json and this fills itself in."),
+                 "'shots' is null wherever the season config's point_values are placeholders "
+                 "-- a point total is not a shot count, and guessing the unit would make every "
+                 "accuracy figure downstream wrong. Fill in the season's config and this fills "
+                 "itself in."),
         "moments": moments,
     }, indent=2), encoding="utf-8")
 
     print(f"\n{len(moments)} scoring moments -> {worklist}")
     if unknown:
-        print(f"  {unknown} have no shot count: 2026 point_values are all zero placeholders.")
+        print(f"  {unknown} have no shot count: the season's point_values are zero placeholders.")
         print("  Fill those in and the shot arithmetic switches itself on.")
     return 0
 

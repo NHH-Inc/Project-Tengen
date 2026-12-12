@@ -273,6 +273,11 @@ def build_timelines(directory: Path, rate_hz: float = RATE_HZ) -> list[dict]:
     corrections = team_corrections(directory)
     clock = match_clock(directory, events, season)
     result = read_json(directory / "result.json") if (directory / "result.json").exists() else {}
+    # Optional per-match extras, each written by its own command and used when present:
+    #   fuel.json      each launch's share of the scoreboard's points (python -m ingest.fuel)
+    #   official.json  per-robot official results, e.g. climbs (python -m ingest.strategy official)
+    credit = launch_credit(directory / "fuel.json")
+    official = read_json(directory / "official.json") if (directory / "official.json").exists() else {}
 
     # Identity first: corrected team, then alliance from the track or the match roster.
     robots: dict[str, dict] = {}
@@ -311,7 +316,7 @@ def build_timelines(directory: Path, rate_hz: float = RATE_HZ) -> list[dict]:
             sample["ax"], sample["ay"] = _round(ax), _round(ay)
             sample["x"], sample["y"] = _round(sample["x"]), _round(sample["y"])
         _smooth_and_speed(samples, rate_hz)
-        launches = _launches(robot["track_ids"], shots, samples, clock)
+        launches = _launches(robot["track_ids"], shots, samples, clock, credit)
         positioned = sum(1 for s in samples if s["x"] is not None)
         timelines.append({
             "schema_version": SCHEMA_VERSION,
@@ -334,6 +339,7 @@ def build_timelines(directory: Path, rate_hz: float = RATE_HZ) -> list[dict]:
             },
             "samples": _columns(samples, clock, geometry),
             "launches": launches,
+            "official": official.get(str(robot["team"])) if robot["team"] else None,
         })
     timelines.sort(key=lambda r: (r["alliance"] or "z", r["team"] or 0, r["robot_key"]))
     return timelines
@@ -364,7 +370,17 @@ def _columns(samples: list[dict], clock: MatchClock, geometry: dict) -> dict:
     return columns
 
 
-def _launches(track_ids, shots, samples, clock: MatchClock) -> list[dict]:
+def launch_credit(path: Path) -> dict:
+    """{shot_id or rounded launch time: points} from a fuel.json, or {} without one."""
+    if not path.exists():
+        return {}
+    credit = {}
+    for launch in read_json(path).get("launches") or []:
+        credit[launch.get("shot_id") or round(float(launch["t"]), 3)] = launch.get("points")
+    return credit
+
+
+def _launches(track_ids, shots, samples, clock: MatchClock, credit: dict | None = None) -> list[dict]:
     times = [s["t"] for s in samples]
     launches = []
     for shot in shots:
@@ -390,6 +406,10 @@ def _launches(track_ids, shots, samples, clock: MatchClock) -> list[dict]:
             "ay": nearest.get("ay") if nearest else None,
             "speed": nearest.get("speed") if nearest else None,
             "confidence": shot.get("confidence"),
+            # made / missed / unknown, from ball tracking; and the launch's share of the
+            # scoreboard's points when fuel.json exists. Either can say whether a spot pays.
+            "outcome": shot.get("outcome"),
+            "points": (credit or {}).get(shot.get("shot_id"), (credit or {}).get(round(float(t), 3))),
         })
     return sorted(launches, key=lambda launch: launch["t"])
 
