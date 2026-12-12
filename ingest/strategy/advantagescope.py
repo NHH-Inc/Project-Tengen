@@ -1,6 +1,6 @@
 """Export a match's robot positions to a WPILOG (.wpilog) file for AdvantageScope.
 
-PLAN-2026 section 4, decided (2026-10-30): integrate with AdvantageScope rather than build a custom
+Decided 2026-10-30: integrate with AdvantageScope rather than build a custom
 viewer. AdvantageScope ingests WPILib data logs; our tracks are already structured field-coordinate
 timeseries, so this is a format bridge, not a new viewer. Each robot becomes one 2D pose entry --
 `[x_m, y_m, heading_rad]` -- under `/Tengen/<alliance>/<team>`. Open the .wpilog in AdvantageScope,

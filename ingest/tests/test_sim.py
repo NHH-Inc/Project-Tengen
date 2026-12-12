@@ -1,4 +1,4 @@
-"""The sim core (PLAN-2026 section 2): the motion model and the validation harness.
+"""The sim core: the motion model and the validation harness.
 
 The model tests pin the physics that a constant-speed replay cannot give -- acceleration, a speed
 cap, and braking onto the last waypoint. The harness test is self-consistency: a path the model

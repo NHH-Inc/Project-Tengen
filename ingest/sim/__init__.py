@@ -1,4 +1,4 @@
-"""Tengen's field simulation (PLAN-2026 section 2; design in docs/SIM-DESIGN.md).
+"""Tengen's field simulation (design in docs/SIM-DESIGN.md).
 
 A deterministic, headless motion model for robots on the field, plus a validation harness that
 checks the model against real tracks. This is the Python core; the interactive web view drives it.

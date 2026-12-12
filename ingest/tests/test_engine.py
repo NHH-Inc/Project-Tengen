@@ -1,4 +1,4 @@
-"""The strategy engine (PLAN-2026 section 6): profiles -> an alliance match plan.
+"""The strategy engine: profiles -> an alliance match plan.
 
 Synthetic profiles here, so each rule is pinned on its own: the engine is rules over the profile
 fields (auto_map, scoring_map.effective_zones, defense tendency), and these check each rule fires

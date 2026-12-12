@@ -8,7 +8,7 @@ The other three documents describe *what* each component does. This one defines 
 
 Version 2 resolved thirteen open questions raised by component 3. Version 3 adds the optional, season-configured `goal` field to Contract B after all three component owners agreed. The 2026-10-13 revision records the move to a strategy predictor: the desktop app, the strategy layer and its timeline contract, the field-coordinate convention the code actually uses, and the real 2026 match timing. Record formats are unchanged, so `SCHEMA_VERSION` stays 3. The rulings are listed in the changelog at the bottom. Where this document and documents 1, 2 or 3 disagree, **this document wins.**
 
-What Tengen is for, as of that revision: **how does this team play, and how do we beat it?** See `docs/STRATEGY-PLAN.md`.
+What Tengen is for, as of that revision: **how does this team play, and how do we beat it?** See `docs/FEATURES.md`.
 
 ## The rule
 
@@ -523,7 +523,7 @@ These are arbitrary and can be changed once, together, at the start. After that,
 
 Proposed by Justin; Robert and Nathaniel to confirm. No existing record changes shape.
 
-1. **Purpose.** Tengen predicts how a team plays and how to counter it; shot counting is a minor input. `docs/STRATEGY-PLAN.md`.
+1. **Purpose.** Tengen predicts how a team plays and how to counter it; shot counting is a minor input. `docs/FEATURES.md`.
 2. **Components.** Desktop app added as the primary app; the web app stays. One analysis engine (Python/Ultralytics); the C++ backend is frozen as reference. The repository rule now names which directories may import which.
 3. **Field space** corrected to the convention all code already used (WPILib, origin at a blue-wall corner). The centre-origin text had never been implemented.
 4. **2026 timing** corrected from 15/135/20 to 20/140/30, measured on two real matches' scoreboard clocks and matching WPILib's 2026 game data. `phase_at` in the YOLO path was corrected to this document's function.

@@ -1,4 +1,4 @@
-"""The strategy feature catalogue from docs/STRATEGY-PLAN.md, the whole-project list, and which exist.
+"""The strategy feature catalogue from docs/FEATURES.md, the whole-project list, and which exist.
 
 The status treemap and the history chart read this, so "how much of the strategy layer is built"
 is a list someone can check line by line, not a percentage someone typed. A feature counts as

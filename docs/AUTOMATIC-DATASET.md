@@ -4,9 +4,9 @@ This is the implemented version of the Grounding DINO -> FRC filtering -> YOLO11
 full competition frames, preserves empty frames, assigns splits by event, records why every box
 passed or failed, and never presents an automatic proposal as ground truth.
 
-The existing RF-DETR path remains supported. This YOLO path is optional because Ultralytics is
-AGPL-3.0 unless you obtain a different license; decide whether that is acceptable before shipping
-it in the product. The dataset-generation modules themselves do not change shared contracts.
+The existing RF-DETR path remains supported. Ultralytics is AGPL-3.0, and the shipped detector
+(robot-v3) is a YOLO11 model; [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md) says what that
+means for distributing it. The dataset-generation modules themselves do not change shared contracts.
 
 ## What is implemented
 
