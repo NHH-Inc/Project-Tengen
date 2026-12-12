@@ -17,6 +17,7 @@ ingest/strategy/catalogue.py; nothing here is typed in by hand.
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import sys
 from datetime import date, datetime, timezone
@@ -29,7 +30,9 @@ from tools.models import ROOT, load, models_with_scores
 
 REPO = "https://github.com/NHH-Inc/Project-Tengen"
 SOURCE = f"{REPO}/blob/main"
-DISCORD = "https://discord.gg/sZqMP3JEbb"
+# The old invite expired when the team moved to a "Project Tengen" category in 801 Horsepower's
+# server. Put an invite here to bring the Discord links back; None leaves them out.
+DISCORD: str | None = None
 
 STYLE = """
 :root{color-scheme:dark;--bg:#0d1117;--panel:#161b22;--line:#30363d;--text:#e6edf3;--muted:#8b949e;
@@ -57,6 +60,10 @@ th{background:var(--panel)}td.n,th.n{text-align:right;font-variant-numeric:tabul
 tr.current td{background:#0f2a1a}
 .bar{display:inline-block;height:8px;border-radius:4px;background:var(--green);vertical-align:middle}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:8px 0}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.stat b{display:block;font-size:26px;font-variant-numeric:tabular-nums}.stat span{color:var(--muted);font-size:13px}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:12px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px}
 .card b{display:block;margin-bottom:4px}
 code{background:var(--panel);padding:1px 5px;border-radius:4px;font-size:13px}
@@ -66,7 +73,7 @@ footer{margin-top:48px;color:var(--muted);font-size:13px;border-top:1px solid va
 
 def page(title: str, here: str, body: str) -> str:
     links = [("index.html", "Home"), ("app/", "App"), ("progress.html", "Progress"), ("history.html", "History"),
-             (REPO, "GitHub"), (DISCORD, "Discord")]
+             (REPO, "GitHub")] + ([(DISCORD, "Discord")] if DISCORD else [])
     nav = "".join(f'<a href="{href}"{" class=here" if href == here else ""}>{name}</a>' for href, name in links)
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     return (f"<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">"
@@ -131,40 +138,75 @@ def collect(models: list[dict], today: date) -> dict:
 
 # ----------------------------------------------------------------------------- pages
 
+def headline_numbers(data: dict) -> list[tuple[str, str]]:
+    """The front page's numbers, each read from the repository rather than typed in."""
+    out = []
+    backtest = ROOT / "web" / "src" / "data" / "outcome-2026.json"
+    if backtest.exists():
+        v = json.loads(backtest.read_text(encoding="utf-8"))["validation"]
+        out += [(f"{v['ours']['matches']:,}", "2026 matches predicted, each before it was played"),
+                (f"{v['ours']['brier']:.4f}", f"win-probability Brier score (Statbotics: {v['baseline']['brier']:.4f})")]
+    out.append((f"{data['heldout']['percent']:.1f}%", "held-out frames where the detector finds all six robots"))
+    tracked = next((m.get("pipeline") or {} for m in data["models"] if m["status"] == "current"), {}).get(
+        "all_six_tracked_share")
+    if tracked:
+        out.append((f"{tracked:.0%}", "of a Championship match with all six robots tracked"))
+    out.append((f"{data['features']['done']} / {data['features']['total']}", "scouting features built from real robot data"))
+    tests = sum(len(re.findall(r"^\s*def test_", f.read_text(encoding="utf-8"), re.M))
+                for f in (ROOT / "ingest" / "tests").glob("*.py"))
+    out.append((f"{tests:,}", "automated tests"))
+    return out
+
+
 def index_html(data: dict, models: list[dict]) -> str:
-    current = next(m for m in models if m["status"] == "current")
-    tracked = (current.get("pipeline") or {}).get("all_six_tracked_share")
     cards = [
-        ("Finds and follows all six robots", "in a broadcast, a phone recording or a webcam, and keeps who is who through occlusion."),
-        ("Puts them on the field", "in feet, from the field's own AprilTags, with red rotated onto blue so a team's matches line up."),
-        ("Reads the match clock", "off the scoreboard, so auto, teleop and endgame are where the referees had them."),
-        ("Measures behaviour", "shooting spots and dwell, volley timing, auto paths, zones, defense, endgame timing."),
-        ("Builds profiles and counters", "every claim carries how many matches it rests on, and links back to the video."),
-        ("Runs offline", "on one laptop in the stands: no server, no database, no Wi-Fi."),
+        ("See", "Finds and follows all six robots in a broadcast, a phone recording or a webcam, puts them on the "
+                "field in feet from the field's own AprilTags, and reads the match clock off the scoreboard."),
+        ("Know who is who", "Reads team numbers off bumpers, constrained to the match roster, then re-identifies "
+                            "every robot after the match, window by window."),
+        ("Score each robot", "Splits each rise on the broadcast scoreboard among the robots that launched just "
+                             "before it, so every robot gets points, not just shots."),
+        ("Measure behaviour", "29 features: shooting spots, volleys, cycles and slowdown, pick-up sources, autos, "
+                              "defense given and taken, contact, dead time, climbs, role, spacing, crowding."),
+        ("Predict", "Win probability and bonus ranking-point odds for any match, validated on every 2026 match, "
+                    "and a field simulator for blocking and scoring."),
+        ("Plan", "Team profiles where every claim carries its evidence, counters, a match plan, an alliance-pick "
+                 "engine and a draft copilot."),
     ]
     card_html = "".join(f'<div class="card"><b>{escape(t)}</b>{escape(d)}</div>' for t, d in cards)
+    stat_html = "".join(f'<div class="stat"><b>{escape(n)}</b><span>{escape(label)}</span></div>'
+                        for n, label in headline_numbers(data))
+    discord = f'<a href="{DISCORD}">Discord</a>' if DISCORD else ""
     return page("Project Tengen", "index.html", f"""
 <div class="hero"><img src="tengen-mark.svg" alt="Tengen"><div>
 <h1>Project Tengen</h1>
-<p class="tag">FRC match video in, <b>how each team plays and how to beat it</b> out.</p></div></div>
-<div class="badges"><a href="progress.html"><img src="badge-heldout.svg" alt="held-out"></a>
+<p class="tag">FRC match video in. <b>How every team plays, and how to beat it,</b> out.
+Offline on a laptop in the stands, or in the browser.</p></div></div>
+<div class="badges"><a href="progress.html#project"><img src="badge-project.svg" alt="project"></a>
 <a href="progress.html#features"><img src="badge-features.svg" alt="features"></a>
-<a href="progress.html#project"><img src="badge-project.svg" alt="project"></a>
+<a href="progress.html"><img src="badge-heldout.svg" alt="held-out"></a>
 <a href="progress.html#models"><img src="badge-tracking.svg" alt="tracked"></a>
 <a href="progress.html#models"><img src="badge-model.svg" alt="model"></a></div>
 <div class="buttons"><a class="primary" href="app/">Open the app</a><a href="{SOURCE}/docs/DESKTOP.md">Run it on a laptop</a>
 <a href="{REPO}">GitHub</a><a href="progress.html">Progress</a>
-<a href="{SOURCE}/docs/STRATEGY-PLAN.md">The plan</a><a href="{SOURCE}/docs/IMPROVING-THE-MODEL.md">Improve the model</a>
-<a href="{DISCORD}">Discord</a></div>
+<a href="{SOURCE}/docs/HOW-TENGEN-WORKS.md">How it works</a><a href="{SOURCE}/docs/OUTCOME-MODEL.md">Predictions</a>
+<a href="{SOURCE}/docs/VISION-UPGRADES.md">Vision</a>{discord}</div>
 <img src="hero.jpg" alt="Tengen on a 2026 Championship match: tracked robots, and every path and shot from above">
 <p class="note">2026 Championship, Curie qualification 10. Left: the six robots Tengen tracks. Right: every path and
 shot of the match from above.</p>
+<h2>At a glance</h2><div class="stats">{stat_html}</div>
 <h2>What it does</h2><div class="grid">{card_html}</div>
+<h2>Measured</h2>
+<div class="charts"><img src="calibration.svg" alt="Win probability calibration, Tengen vs Statbotics">
+<img src="bonus-rp.svg" alt="Bonus ranking-point Brier scores, Tengen vs Statbotics">
+<img src="models.svg" alt="Held-out score of every Tengen detector"></div>
+<p class="note">Every 2026 match predicted before it was played and scored against what happened; Statbotics is the
+public baseline. Held-out frames come from 25 events no model has trained on. Method and caveats:
+<a href="{SOURCE}/docs/OUTCOME-MODEL.md">OUTCOME-MODEL.md</a>, <a href="{SOURCE}/docs/MODELS.md">MODELS.md</a>.</p>
 <h2>Status</h2>
-<p>The current model, <b>{current['id']}</b>, finds all six robots in <b>{pct(current['heldout']['full_share'])}</b>
-of 400 held-out frames{f", and keeps all six tracked for <b>{tracked:.0%}</b> of a real match" if tracked else ""};
-<b>{data['features']['done']} of {data['features']['total']}</b> planned strategy features are built, and
-<b>{data['project']['done']} of {data['project']['total']}</b> items of the whole project are done.</p>
+<p><b>{data['features']['done']} of {data['features']['total']}</b> planned scouting features are built, and
+<b>{data['project']['done']} of {data['project']['total']}</b> items of the whole project are done.
+<a href="progress.html#project">What is left</a>.</p>
 <a href="progress.html"><img src="status.svg" alt="status"></a>
 """)
 
@@ -266,6 +308,8 @@ def build(out: Path, today: date | None = None) -> None:
         shutil.copyfile(status.OUT / name, out / name)
     shutil.copyfile(ROOT / "brand" / "tengen-mark.svg", out / "tengen-mark.svg")
     shutil.copyfile(ROOT / "docs" / "assets" / "hero.jpg", out / "hero.jpg")
+    for chart in ("calibration.svg", "bonus-rp.svg", "models.svg"):  # python -m tools.readme_charts
+        shutil.copyfile(ROOT / "docs" / "assets" / "readme" / chart, out / chart)
     (out / "index.html").write_text(index_html(data, models), encoding="utf-8")
     (out / "progress.html").write_text(progress_html(data, models, progress_svg), encoding="utf-8")
     (out / "history.html").write_text(history_html(data, history_svg), encoding="utf-8")
