@@ -30,7 +30,11 @@ if (NOT TARGET nlohmann_json::nlohmann_json)
         GIT_REPOSITORY https://github.com/nlohmann/json.git
         GIT_TAG v3.11.2
     )
+    # json 3.11.2 declares cmake_minimum_required(VERSION 3.1), which CMake 4 (now on the CI
+    # runners) refuses. Let its policies default to 3.5 for this dependency only.
+    set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
     FetchContent_MakeAvailable(json)
+    unset(CMAKE_POLICY_VERSION_MINIMUM)
 endif()
 
 # Analysis executable
