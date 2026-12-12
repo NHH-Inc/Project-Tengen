@@ -52,19 +52,39 @@ def hexagon(cx: float, cy: float, r: float) -> list[tuple[float, float]]:
             for a in (-60, -120, 180, 120, 60, 0)]
 
 
-def star8(cx: float, cy: float, long_r: float, short_r: float, waist: float):
-    """The logo's eight-point star, as a list of kite polygons."""
+def star8(cx: float, cy: float, long_r, short_r: float, waist: float):
+    """The logo's eight-point star, as a list of kite polygons.
+
+    `long_r` is the cardinal reach, or an (east/west, north/south) pair when the two differ. The
+    diagonals come first in the list so the cardinals are painted over them: drawn in angle order,
+    each diagonal covered the base of one cardinal and sat under the next, which twisted the star
+    into a pinwheel and left the hub's ring as a lopsided crescent.
+    """
+    ew, ns = long_r if isinstance(long_r, tuple) else (long_r, long_r)
     kites = []
     for i in range(8):
         angle = math.radians(i * 45)
-        reach = long_r if i % 2 == 0 else short_r
+        reach = (ew if i % 4 == 0 else ns) if i % 2 == 0 else short_r
         tip = (cx + reach * math.cos(angle), cy + reach * math.sin(angle))
         left = (cx + waist * math.cos(angle + math.pi / 4),
                 cy + waist * math.sin(angle + math.pi / 4))
         right = (cx + waist * math.cos(angle - math.pi / 4),
                  cy + waist * math.sin(angle - math.pi / 4))
         kites.append(([tip, left, (cx, cy), right], i % 2 == 0))
-    return kites
+    return sorted(kites, key=lambda kite: kite[1])  # diagonals, then cardinals
+
+
+def mark_star(cx: float, cy: float, r: float, lw: float):
+    """The mark's star inside a hexagon of radius `r` whose outline is `lw` wide (drawn inside).
+
+    Each cardinal ends in the middle of the frame in its own direction. A flat-top hexagon is
+    narrower top to bottom (its edge is r cos 30 away) than side to side (its vertex is r away),
+    so one shared reach either falls short east-west or, as it used to at 0.92 r, pokes north and
+    south straight through the frame.
+    """
+    inner = r - lw / math.cos(math.radians(30))  # the frame's inner vertex radius
+    middle = (r + inner) / 2
+    return star8(cx, cy, (middle, middle * math.cos(math.radians(30))), r * 0.34, r * 0.10)
 
 
 def draw_mark(d: ImageDraw.ImageDraw, cx, cy, r, ring=True, width_scale=1.0, fill=None):
@@ -81,7 +101,7 @@ def draw_mark(d: ImageDraw.ImageDraw, cx, cy, r, ring=True, width_scale=1.0, fil
         rr = r * 0.62
         d.ellipse([cx - rr, cy - rr, cx + rr, cy + rr], outline=STEEL_DIM,
                   width=max(1, int(r * 0.018)))
-    for kite, is_cardinal in star8(cx, cy, r * 0.92, r * 0.34, r * 0.10):
+    for kite, is_cardinal in mark_star(cx, cy, r, lw):
         d.polygon(kite, fill=STEEL if is_cardinal else STEEL_DIM)
     nr = r * 0.10
     d.ellipse([cx - nr, cy - nr, cx + nr, cy + nr], fill=NAVY, outline=STEEL,
@@ -248,7 +268,7 @@ def mark_svg_elements(cx: float, cy: float, r: float, width_scale: float = 1.0, 
     rw = r * 0.018
     out.append(f'<circle cx="{cx:.2f}" cy="{cy:.2f}" r="{r * 0.62 - rw / 2:.2f}" fill="none" '
                f'stroke="{_hex(STEEL_DIM)}" stroke-width="{rw:.2f}"/>')
-    for kite, is_cardinal in star8(cx, cy, r * 0.92, r * 0.34, r * 0.10):
+    for kite, is_cardinal in mark_star(cx, cy, r, lw):
         out.append(f'<polygon points="{_pts(kite)}" fill="{_hex(STEEL if is_cardinal else STEEL_DIM)}"/>')
     nw = r * 0.045
     out.append(f'<circle cx="{cx:.2f}" cy="{cy:.2f}" r="{r * 0.10 - nw / 2:.2f}" fill="{_hex(NAVY)}" '

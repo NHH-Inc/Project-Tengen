@@ -5,14 +5,14 @@
   <rect width="1024" height="560" fill="#16233a"/>
   <polygon points="591.26,94.72 432.74,94.72 353.48,232.00 432.74,369.28 591.26,369.28 670.52,232.00" fill="none" stroke="#c3ced9" stroke-width="16.42" stroke-linejoin="miter"/>
   <circle cx="512.00" cy="232.00" r="102.65" fill="none" stroke="#8fa0b3" stroke-width="3.02"/>
-  <polygon points="666.56,232.00 523.88,243.88 512.00,232.00 523.88,220.12" fill="#c3ced9"/>
   <polygon points="552.39,272.39 512.00,248.80 512.00,232.00 528.80,232.00" fill="#8fa0b3"/>
-  <polygon points="512.00,386.56 500.12,243.88 512.00,232.00 523.88,243.88" fill="#c3ced9"/>
   <polygon points="471.61,272.39 495.20,232.00 512.00,232.00 512.00,248.80" fill="#8fa0b3"/>
-  <polygon points="357.44,232.00 500.12,220.12 512.00,232.00 500.12,243.88" fill="#c3ced9"/>
   <polygon points="471.61,191.61 512.00,215.20 512.00,232.00 495.20,232.00" fill="#8fa0b3"/>
-  <polygon points="512.00,77.44 523.88,220.12 512.00,232.00 500.12,220.12" fill="#c3ced9"/>
   <polygon points="552.39,191.61 528.80,232.00 512.00,232.00 512.00,215.20" fill="#8fa0b3"/>
+  <polygon points="670.52,232.00 523.88,243.88 512.00,232.00 523.88,220.12" fill="#c3ced9"/>
+  <polygon points="512.00,369.28 500.12,243.88 512.00,232.00 523.88,243.88" fill="#c3ced9"/>
+  <polygon points="353.48,232.00 500.12,220.12 512.00,232.00 500.12,243.88" fill="#c3ced9"/>
+  <polygon points="512.00,94.72 523.88,220.12 512.00,232.00 500.12,220.12" fill="#c3ced9"/>
   <circle cx="512.00" cy="232.00" r="13.02" fill="#16233a" stroke="#c3ced9" stroke-width="7.56"/>
   <text x="512" y="490" font-family="'Inter','Segoe UI',Helvetica,Arial,sans-serif" font-size="88" font-weight="600" letter-spacing="26" text-anchor="middle" fill="#c3ced9">TENGEN</text>
 </svg>
