@@ -1,10 +1,16 @@
 # Brand
 
+**The Discord server icon (`emoji/server-icon.png`) is the Tengen mark.** Everything else is
+drawn from the same geometry by `make_emoji.py`, so the mark looks the same everywhere:
+
+`tengen-mark.svg` — the icon as SVG: README, Pages site, web app (copied to
+`web/src/assets/`), favicons. Not the lockup shrunk: the wordmark is unreadable below about 96px,
+so the icon drops it entirely.
 `tengen-logo.svg` — full lockup, mark plus wordmark.
-`tengen-mark.svg` — mark alone, for icons. Not the lockup shrunk: the wordmark is unreadable
-below about 96px, so the icon drops it entirely.
+`tengen.ico` — the desktop app's icon (`desktop/tengen.spec` uses it when present).
 `emoji/` — the Discord set, and `server-icon.png`.
-`make_emoji.py` — regenerates every PNG from geometry.
+`make_emoji.py` — regenerates all of the above. Change the mark there, never by hand-editing an
+SVG: `cd brand && python make_emoji.py`.
 
 ## Why the PNGs are drawn rather than converted
 
