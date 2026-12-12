@@ -79,7 +79,9 @@ def attribute(readings: list[tuple[float, int | None, int | None]], launches: li
     """Share scoreboard points among robots.
 
     `launches`: [{"t": seconds (same clock as readings), "robot": key or team, "alliance": side}].
-    Returns per-robot points, launches and points-per-launch, plus unattributed points per alliance.
+    Returns per-robot points, launches and points-per-launch, unattributed points per alliance, and
+    `launch_credit`: each launch's share of the points, in the order the launches were given (a
+    robot's credits sum to its points), so points can be placed where they were shot from.
     """
     series = clean_scores(readings)
     rises = increments(series)
@@ -92,27 +94,32 @@ def attribute(readings: list[tuple[float, int | None, int | None]], launches: li
     for side in by_side:
         by_side[side].sort(key=lambda l: l["t"])
 
-    def share(rise: dict) -> dict:
-        weights: dict = {}
+    position = {id(launch): i for i, launch in enumerate(launches)}
+
+    def share(rise: dict) -> list[tuple[int, str, float]]:
+        weights = []
         for launch in by_side[rise["side"]]:
             w = lag_weight(rise["t"] - launch["t"])
             if w > 0:
-                weights[launch["robot"]] = weights.get(launch["robot"], 0.0) + w * accuracy[launch["robot"]]
+                weights.append((position[id(launch)], launch["robot"], w * accuracy[launch["robot"]]))
         return weights
 
     points: dict = {}
+    credit: list[float] = [0.0] * len(launches)
     unattributed = {"red": 0.0, "blue": 0.0}
     for _ in range(max(rounds, 1)):
         points = {r: 0.0 for r in robots}
+        credit = [0.0] * len(launches)
         unattributed = {"red": 0.0, "blue": 0.0}
         for rise in rises:
             weights = share(rise)
-            total = sum(weights.values())
+            total = sum(w for *_, w in weights)
             if total <= 0:
                 unattributed[rise["side"]] += rise["points"]
                 continue
-            for robot, w in weights.items():
+            for index, robot, w in weights:
                 points[robot] += rise["points"] * w / total
+                credit[index] += rise["points"] * w / total
         counts = {r: sum(1 for l in launches if l["robot"] == r) for r in robots}
         league = sum(points.values()) / max(sum(counts.values()), 1)
         # Shrink each robot's accuracy toward the match average so one launch cannot dominate.
@@ -126,6 +133,7 @@ def attribute(readings: list[tuple[float, int | None, int | None]], launches: li
                     "points_per_launch": round(points[r] / counts[r], 3) if counts[r] else None}
                    for r in robots],
         "unattributed": {k: round(v, 2) for k, v in unattributed.items()},
+        "launch_credit": [round(c, 3) for c in credit],
         "final_score": {"red": final[1], "blue": final[2]},
         "readings_used": len(series),
         "rises": len(rises),

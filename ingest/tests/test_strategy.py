@@ -259,6 +259,170 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class BehaviourTests(unittest.TestCase):
+    """The catalogue's harder features: each against a synthetic match with a known answer.
+    Clip time is match time here: auto 0-20 s, teleop 20-130 s, endgame 130-160 s."""
+
+    def test_late_slowdown_is_the_second_half_interval_over_the_first(self):
+        match = Match()
+        match.tracks = [track(1, 254, "blue", lambda t: (12.0, 20.0), end=165)]
+        for t in (25, 35, 45, 55, 65, 95, 115, 135, 155):
+            match.shoot(1, t)
+        cycling = features_of(match.write())["team:254"]["cycling"]
+        self.assertEqual(cycling["teleop_volleys"], 9)
+        self.assertEqual(cycling["early_interval_s"], 10.0)
+        self.assertEqual(cycling["late_interval_s"], 20.0)
+        self.assertEqual(cycling["late_slowdown"], 2.0)
+
+    def test_source_is_where_it_goes_between_volleys(self):
+        match = Match()
+
+        def path(t):
+            # Shoots from (12, 20) at t = 30, 50, 70...; collects in the neutral zone centre between.
+            phase = (t - 30) % 20
+            return blue_to_field(12.0, 20.0, "blue") if phase < 2 or phase > 18 else (27.0, 13.0)
+
+        match.tracks = [track(1, 254, "blue", path, end=120)]
+        for t in (30, 50, 70, 90, 110):
+            match.shoot(1, t)
+        sources = features_of(match.write())["team:254"]["sources"]
+        self.assertEqual(sources["trips"], 4)
+        self.assertEqual(sources["top"], "neutral_zone/centre")
+
+    def test_defended_intervals_are_compared_with_free_ones(self):
+        match = Match()
+        match.tracks = [track(1, 254, "blue", lambda t: (12.0, 20.0), end=130),
+                        # The red defender arrives at t = 70 and stays 3 ft away.
+                        track(2, 118, "red", lambda t: (40.0, 5.0) if t < 70 else (15.0, 20.0), end=130)]
+        for t in (25, 35, 45, 55, 65, 75, 95, 115):
+            match.shoot(1, t)
+        defended = features_of(match.write())["team:254"]["defended"]
+        self.assertEqual(defended["median_interval_free_s"], 10.0)
+        self.assertEqual(defended["median_interval_defended_s"], 20.0)
+        self.assertEqual(defended["slowdown"], 2.0)
+
+    def test_a_long_contact_with_a_stopped_robot_is_a_possible_pin(self):
+        match = Match()
+        match.tracks = [track(1, 254, "blue", lambda t: (12.0, 20.0), end=60),
+                        # Drives past far away, then parks against it for 5 s, then leaves.
+                        track(2, 118, "red", lambda t: (14.5, 20.0) if 30 <= t < 35 else (40.0, 5.0), end=60)]
+        contact = features_of(match.write())["team:254"]["contact"]
+        self.assertEqual(contact["contacts"], 1)
+        self.assertEqual(contact["possible_pins"], 1)
+        self.assertEqual(contact["with"], {"118": 1})
+
+    def test_robots_passing_close_for_an_instant_are_not_in_contact(self):
+        match = Match()
+        match.tracks = [track(1, 254, "blue", lambda t: (12.0, 20.0), end=60),
+                        # Drives past at 20 ft/s, 3 ft to the side: inside contact range ~0.2 s.
+                        track(2, 118, "red", lambda t: (12.0 + 20.0 * (t - 30), 23.0), end=60)]
+        self.assertEqual(features_of(match.write())["team:254"]["contact"]["contacts"], 0)
+
+    def test_stopped_without_firing_is_immobile_but_a_shooting_spot_is_not(self):
+        match = Match()
+
+        def moving_except(a, b):
+            return lambda t: (12.0, 20.0) if a <= t < b else (10.0 + 5 * math.sin(t), 10.0 + 5 * math.cos(t))
+
+        match.tracks = [track(1, 254, "blue", moving_except(40, 55), end=120),
+                        track(2, 1678, "blue", moving_except(40, 55), end=120)]
+        match.shoot(2, 47)
+        features = features_of(match.write())
+        self.assertEqual(len(features["team:254"]["immobile"]["periods"]), 1)
+        # 15 s stopped; speed smoothing blurs a few tenths at each end.
+        self.assertGreaterEqual(features["team:254"]["immobile"]["immobile_s"], 13.5)
+        self.assertEqual(features["team:1678"]["immobile"]["periods"], [])
+
+    def test_roles(self):
+        match = Match()
+        match.tracks = [track(1, 254, "blue", lambda t: (12.0, 20.0), end=130),
+                        track(2, 971, "blue", lambda t: blue_to_field(40.0, 13.0, "blue"), end=130),
+                        track(3, 118, "red", lambda t: (15.0, 20.0), end=130)]
+        for k in range(6):
+            match.shoot(1, 30 + 10 * k)
+            match.shoot(2, 31 + 10 * k)
+        features = features_of(match.write())
+        self.assertEqual(features["team:254"]["role"]["role"], "scorer")
+        self.assertEqual(features["team:971"]["role"]["role"], "feeder")
+        self.assertEqual(features["team:118"]["role"]["role"], "defender")
+
+    def test_partners_in_one_area_and_a_crowded_shared_spot(self):
+        match = Match()
+        match.tracks = [track(1, 254, "blue", lambda t: (12.0, 20.0), end=80),
+                        track(2, 971, "blue", lambda t: (13.0, 21.0), end=80)]
+        match.shoot(1, 30)
+        match.shoot(2, 50)
+        features = features_of(match.write())
+        spacing = features["team:254"]["alliance_spacing"]
+        self.assertEqual(spacing["same_area_share"], 1.0)
+        self.assertAlmostEqual(spacing["median_partner_distance_ft"], 1.4, delta=0.1)
+        crowding = features["team:254"]["crowding"]
+        self.assertEqual(crowding["crowded_share"], 1.0)
+        self.assertEqual(crowding["partners_sharing_a_spot"], ["971"])
+
+    def test_climb_comes_from_official_results_and_points_from_the_scoreboard(self):
+        match = Match()
+        match.tracks = [track(1, 254, "blue", lambda t: (12.0, 20.0), end=160),
+                        track(2, 971, "blue", lambda t: (30.0, 5.0), end=160)]
+        match.shoot(1, 40)
+        match.shoot(1, 60)
+        match.shots[0]["outcome"] = "made"
+        directory = match.write()
+        (directory / "official.json").write_text(json.dumps(
+            {"254": {"endgame_climb": "Level3", "auto_climb": "None"},
+             "971": {"endgame_climb": "None", "auto_climb": "None"}}))
+        (directory / "fuel.json").write_text(json.dumps({"launches": [
+            {"t": 40, "shot_id": match.shots[0]["shot_id"], "points": 3.0},
+            {"t": 60, "shot_id": match.shots[1]["shot_id"], "points": 1.0}]}))
+        features = features_of(directory)
+        endgame = features["team:254"]["endgame"]
+        self.assertEqual((endgame["climb"], endgame["climbed"]), ("Level3", True))
+        self.assertEqual(endgame["climb_points"], 30)  # the measured 2026 tower value
+        self.assertIs(features["team:971"]["endgame"]["climbed"], False)
+        self.assertEqual(features["team:971"]["endgame"]["climb_points"], 0)
+        made = features["team:254"]["made"]
+        self.assertEqual((made["made"], made["missed"], made["points"]), (1, 0, 4.0))
+        spot = features["team:254"]["shooting"]["spots"][0]
+        self.assertEqual(spot["points_per_launch"], 2.0)
+
+    def test_consistency_needs_three_matches_and_names_the_spread(self):
+        def matches(counts):
+            return [{"match_id": f"2026x_qm{i}", "launches": {"total": n}, "shooting": {}}
+                    for i, n in enumerate(counts, 1)]
+
+        from ingest.strategy.profile import consistency
+        self.assertEqual(consistency(matches([10, 11, 10]))["label"], "steady")
+        self.assertEqual(consistency(matches([2, 15, 30]))["label"], "variable")
+        self.assertIsNone(consistency(matches([10, 11]))["label"])
+
+    def test_tba_robot_results_follow_station_order(self):
+        from ingest.tba import TBAClient
+        match = {"alliances": {"red": {"team_keys": ["frc1", "frc2", "frc3"]},
+                               "blue": {"team_keys": ["frc4", "frc5", "frc6"]}},
+                 "score_breakdown": {"red": {"endGameTowerRobot2": "Level2"},
+                                     "blue": {"endGameTowerRobot1": "Level1"}}}
+        client = TBAClient(api_key="test", fetch=lambda path: match)
+        results = client.robot_results("2026x_qm1", {"endgame_climb": "endGameTowerRobot{station}"})
+        self.assertEqual(results[2]["endgame_climb"], "Level2")
+        self.assertEqual(results[4]["endgame_climb"], "Level1")
+        self.assertIsNone(results[1]["endgame_climb"])
+
+
+class AttributionCreditTests(unittest.TestCase):
+    def test_each_launch_gets_a_share_and_a_robots_shares_sum_to_its_points(self):
+        from ingest.strategy.scoring_attribution import attribute
+        readings = [(t / 2, 0 if t < 26 else (5 if t < 46 else 9), 0) for t in range(0, 80)]
+        launches = [{"t": 10.0, "robot": "a", "alliance": "red"},
+                    {"t": 20.0, "robot": "b", "alliance": "red"},
+                    {"t": 20.2, "robot": "a", "alliance": "red"}]
+        result = attribute(readings, launches)
+        points = {r["robot"]: r["points"] for r in result["robots"]}
+        credit = result["launch_credit"]
+        self.assertEqual(len(credit), 3)
+        self.assertAlmostEqual(credit[0] + credit[2], points["a"], places=2)
+        self.assertAlmostEqual(credit[1], points["b"], places=2)
+        self.assertAlmostEqual(sum(credit), 9.0, places=2)
+
 class CommandLineTests(unittest.TestCase):
     """Nothing else imports the CLI, so a broken line there would only show up when someone ran it."""
 
@@ -279,3 +443,30 @@ class CommandLineTests(unittest.TestCase):
                 self.assertIn("video not found", out.getvalue())
         self.assertTrue((directory / "timeline.jsonl").exists())
         self.assertTrue((directory / "strategy_features.json").exists())
+
+    def test_official_writes_each_teams_result_without_touching_the_network(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from unittest.mock import patch
+
+        from ingest.strategy.__main__ import main
+
+        asked = []
+
+        class FakeTBA:
+            enabled = True
+
+            def robot_results(self, match_id, fields):
+                asked.append((match_id, fields))
+                return {254: {"alliance": "blue", "station": 1, "endgame_climb": "Level2"}}
+
+        match = Match("2026x_qm1")
+        match.tracks = [track(1, 254, "blue")]
+        match.shoot(1, 20.0)
+        directory = match.write()
+        with patch("ingest.tba.TBAClient", FakeTBA), redirect_stdout(StringIO()) as out:
+            self.assertEqual(main(["official", str(directory)]), 0)
+        self.assertEqual(asked[0][0], "2026x_qm1")
+        self.assertIn("endgame_climb", asked[0][1])  # the fields come from the season config
+        self.assertEqual(json.loads((directory / "official.json").read_text())["254"]["endgame_climb"], "Level2")
+        self.assertIn("254 Level2", out.getvalue())

@@ -62,21 +62,21 @@ def launches_from(run: Path, tracks: list[dict]) -> tuple[list[dict], Counter]:
             by_track.setdefault(int(raw), track)
     dropped: Counter = Counter()
     shots_path = run / "shots.jsonl"
-    rows: list[tuple[float, int | None]] = []
+    rows: list[tuple[float, int | None, str | None]] = []
     if shots_path.is_file():
         for line in shots_path.read_text(encoding="utf-8").splitlines():
             if line.strip():
                 shot = json.loads(line)
-                rows.append((float(shot["launch_t_seconds"]), shot.get("robot_track_id")))
+                rows.append((float(shot["launch_t_seconds"]), shot.get("robot_track_id"), shot.get("shot_id")))
     else:
         events_path = run / "events.jsonl"
         for line in events_path.read_text(encoding="utf-8").splitlines() if events_path.is_file() else []:
             if line.strip():
                 event = json.loads(line)
                 if event.get("event_type") == "shot_attempt":
-                    rows.append((float(event["t_seconds"]), event.get("track_id")))
+                    rows.append((float(event["t_seconds"]), event.get("track_id"), None))
     launches = []
-    for t, track_id in rows:
+    for t, track_id, shot_id in rows:
         track = by_track.get(int(track_id)) if track_id is not None else None
         if track is None:
             dropped["no_robot"] += 1
@@ -86,7 +86,7 @@ def launches_from(run: Path, tracks: list[dict]) -> tuple[list[dict], Counter]:
             dropped["no_alliance"] += 1
             continue
         robot = track.get("team") or f"track {track['track_id']}"
-        launches.append({"t": t, "robot": robot, "alliance": alliance})
+        launches.append({"t": t, "robot": robot, "alliance": alliance, "shot_id": shot_id})
     return launches, dropped
 
 
@@ -105,6 +105,10 @@ def run_fuel(run: Path, tracks_name: str | None = None, sample_hz: float = SAMPL
             raise SystemExit(f"video not found: {video}")
         readings = read_score_series(video, float(job.get("fps") or 30.0), sample_hz)
     result = attribute(readings, launches)
+    # Each launch with its share of the points, for the strategy layer's made-per-spot estimate.
+    result["launches"] = [{"t": launch["t"], "shot_id": launch["shot_id"], "robot": launch["robot"],
+                           "points": points}
+                          for launch, points in zip(launches, result.pop("launch_credit"))]
     result["official"] = reconcile_with_official(result, job.get("tba_score"))
     result["readings_total"] = len(readings)
     result["readings_legible"] = sum(1 for _, r, b in readings if r is not None or b is not None)

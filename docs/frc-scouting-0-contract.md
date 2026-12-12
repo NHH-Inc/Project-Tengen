@@ -192,7 +192,7 @@ Nobody hardcodes 20, 140 or 30. Component 1 reads the season config and stamps t
 }
 ```
 
-Point values are zero placeholders until the 2026 game is public. Score reconstruction is not meaningful until they are filled in, and that is expected. Do not invent values to make a test pass.
+Point values were zero placeholders until the 2026 game was public; they are now measured from TBA score breakdowns on 2026-12-11 (`point_values_source` in the file says how). Score reconstruction is not meaningful while a season's values are placeholders, and that is expected. Do not invent values to make a test pass.
 
 ## Contract A — Job record
 

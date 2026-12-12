@@ -7,9 +7,19 @@
   "endgame_seconds": 30,
   "game_pieces": ["ball"],
   "goals": ["high", "low"],
+  "official_robot_fields": {
+    "auto_climb": "autoTowerRobot{station}",
+    "endgame_climb": "endGameTowerRobot{station}"
+  },
+  "no_climb_values": ["None"],
   "point_values": {
-    "auto":    { "shot_made_high": 0, "shot_made_low": 0 },
-    "teleop":  { "shot_made_high": 0, "shot_made_low": 0 },
-    "endgame": {}
-  }
+    "auto":    { "shot_made_high": 1, "shot_made_low": 1 },
+    "teleop":  { "shot_made_high": 1, "shot_made_low": 1 },
+    "endgame": { "shot_made_high": 1, "shot_made_low": 1 }
+  },
+  "climb_points": {
+    "auto":    { "Level1": 15 },
+    "endgame": { "Level1": 10, "Level2": 20, "Level3": 30 }
+  },
+  "point_values_source": "Measured from TBA score breakdowns (2026-12-11): every fuel in the hub scores 1 point in every phase (hubScore count = points in 838 of 838 alliance-matches at three Championship divisions); tower points match climb_points in 1,432 of 1,432 alliance-matches at six more. The game has one hub, so both goal names score the same."
 }

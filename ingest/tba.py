@@ -110,6 +110,30 @@ class TBAClient:
 
         return alliances, score
 
+    def robot_results(self, match_id: str, fields: dict[str, str]) -> dict[int, dict] | None:
+        """Per-robot official results, e.g. each robot's endgame climb, keyed by team number.
+
+        `fields` maps a name to a score-breakdown key with a `{station}` placeholder, from the
+        season config (`official_robot_fields`), e.g. {"endgame_climb": "endGameTowerRobot{station}"}.
+        TBA lists an alliance's robots in station order, which is what the 1/2/3 in those keys
+        mean, so the n-th team key gets the n-th value. Nothing season-specific lives here.
+        """
+        match = self.get_match(match_id)
+        breakdown = (match or {}).get("score_breakdown") or {}
+        if not match or not breakdown or not fields:
+            return None
+        results: dict[int, dict] = {}
+        for side in ("red", "blue"):
+            teams = ((match.get("alliances") or {}).get(side) or {}).get("team_keys") or []
+            for station, key in enumerate(teams, start=1):
+                team = strip_team_prefix(key)
+                if team is None:
+                    continue
+                values = {name: (breakdown.get(side) or {}).get(pattern.format(station=station))
+                          for name, pattern in fields.items()}
+                results[team] = {"alliance": side, "station": station, **values}
+        return results
+
     def find_match_for_video(self, video_id: str, event_key: str) -> str | None:
         """Resolve a match key from a YouTube id, using TBA's per-match `videos` array.
 
