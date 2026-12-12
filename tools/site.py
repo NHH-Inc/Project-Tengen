@@ -23,7 +23,7 @@ from datetime import date, datetime, timezone
 from html import escape
 from pathlib import Path
 
-from ingest.strategy.catalogue import FEATURES, built
+from ingest.strategy.catalogue import FEATURES, PROJECT, built, project_built
 from tools import status
 from tools.models import ROOT, load, models_with_scores
 
@@ -103,8 +103,14 @@ def collect(models: list[dict], today: date) -> dict:
                          "done": sum(1 for ok, *_ in cells if ok), "todo": sum(1 for ok, *_ in cells if not ok),
                          "done_names": [label for ok, _, label in cells if ok],
                          "todo_names": [label for ok, _, label in cells if not ok]})
-    days, model_values, feature_values = status._history(models, today)
-    n = built()
+    project = []
+    for area, cells in status.feature_groups(PROJECT):
+        project.append({"name": area,
+                        "done": sum(1 for ok, *_ in cells if ok), "todo": sum(1 for ok, *_ in cells if not ok),
+                        "done_names": [label for ok, _, label in cells if ok],
+                        "todo_names": [label for ok, _, label in cells if not ok]})
+    days, model_values, feature_values, project_values = status._history(models, today)
+    n, p = built(), project_built()
     return {
         "generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "current_model": current["id"],
@@ -112,11 +118,14 @@ def collect(models: list[dict], today: date) -> dict:
                     "pack": load()["yardstick"]["pack"], "groups": events},
         "features": {"done": n, "total": len(FEATURES), "percent": round(100 * n / len(FEATURES), 2),
                      "groups": features},
+        "project": {"done": p, "total": len(PROJECT), "percent": round(100 * p / len(PROJECT), 2),
+                    "groups": project},
         "models": [{k: v for k, v in m.items() if k != "heldout"} |
                    {"heldout": {k: v for k, v in (m["heldout"] or {}).items() if k != "per_frame"}}
                    for m in models],
         "history": [{"date": d.isoformat(), "model": None if mv is None else round(100 * mv, 2),
-                     "features": round(100 * fv, 2)} for d, mv, fv in zip(days, model_values, feature_values)],
+                     "features": round(100 * fv, 2), "project": round(100 * pv, 2)}
+                    for d, mv, fv, pv in zip(days, model_values, feature_values, project_values)],
     }
 
 
@@ -140,6 +149,7 @@ def index_html(data: dict, models: list[dict]) -> str:
 <p class="tag">FRC match video in, <b>how each team plays and how to beat it</b> out.</p></div></div>
 <div class="badges"><a href="progress.html"><img src="badge-heldout.svg" alt="held-out"></a>
 <a href="progress.html#features"><img src="badge-features.svg" alt="features"></a>
+<a href="progress.html#project"><img src="badge-project.svg" alt="project"></a>
 <a href="progress.html#models"><img src="badge-tracking.svg" alt="tracked"></a>
 <a href="progress.html#models"><img src="badge-model.svg" alt="model"></a></div>
 <div class="buttons"><a class="primary" href="app/">Open the app</a><a href="{SOURCE}/docs/DESKTOP.md">Run it on a laptop</a>
@@ -153,7 +163,8 @@ shot of the match from above.</p>
 <h2>Status</h2>
 <p>The current model, <b>{current['id']}</b>, finds all six robots in <b>{pct(current['heldout']['full_share'])}</b>
 of 400 held-out frames{f", and keeps all six tracked for <b>{tracked:.0%}</b> of a real match" if tracked else ""};
-<b>{data['features']['done']} of {data['features']['total']}</b> planned strategy features are built.</p>
+<b>{data['features']['done']} of {data['features']['total']}</b> planned strategy features are built, and
+<b>{data['project']['done']} of {data['project']['total']}</b> items of the whole project are done.</p>
 <a href="progress.html"><img src="status.svg" alt="status"></a>
 """)
 
@@ -178,6 +189,9 @@ def progress_html(data: dict, models: list[dict], progress_svg: str) -> str:
     feature_rows = "".join(
         f'<tr><td>{escape(c)}</td><td>{escape(label)}</td><td>{escape(desc)}</td>'
         f'<td>{"✅ " + added if added else "—"}</td></tr>' for c, label, desc, added in FEATURES)
+    project_rows = "".join(
+        f'<tr><td>{escape(c)}</td><td>{escape(label)}</td><td>{escape(desc)}</td>'
+        f'<td>{"✅ " + added if added else "—"}</td></tr>' for c, label, desc, added in PROJECT)
     model_rows = []
     for m in reversed(models):
         h = m["heldout"] or {}
@@ -192,7 +206,7 @@ def progress_html(data: dict, models: list[dict], progress_svg: str) -> str:
     return page("Tengen progress", "progress.html", f"""
 <h1>Progress</h1>
 <div class="badges"><img src="badge-heldout.svg" alt="held-out"><img src="badge-features.svg" alt="features">
-<img src="badge-tracking.svg" alt="tracked"><img src="badge-model.svg" alt="model"></div>
+<img src="badge-project.svg" alt="project"><img src="badge-tracking.svg" alt="tracked"><img src="badge-model.svg" alt="model"></div>
 {progress_svg}
 <p class="note">Hover a cell for its frame or feature. <a href="history.html">Progress history</a> (one point per day).</p>
 {table("Held-out frames by event", "heldout", "Event", data["heldout"]["groups"], "All six found")}
@@ -206,6 +220,12 @@ model finds at least six robots (six play; a stacked broadcast can show them twi
 <p class="note">The catalogue is the plan's (<a href="{SOURCE}/docs/STRATEGY-PLAN.md">STRATEGY-PLAN.md</a>), listed in
 <a href="{SOURCE}/ingest/strategy/catalogue.py">catalogue.py</a>. A feature counts when the strategy layer computes it
 from real data; partial work does not.</p>
+{table("Whole project by area", "project", "Area", data["project"]["groups"], "Done")}
+<table><tr><th>Area</th><th>Item</th><th>What it is</th><th>Done</th></tr>{project_rows}</table>
+<p class="note">Everything Tengen is meant to do, not only the scouting features: see robots, know who they are,
+what they scored, predict and plan matches, and ship it. Listed in
+<a href="{SOURCE}/ingest/strategy/catalogue.py">catalogue.py</a>. An item counts when it is on main and has run on real
+data; one that has only met synthetic input, or a build nobody has run end to end, stays open and says what it needs.</p>
 <h2 id="models">Models</h2>
 <table><tr><th>Model</th><th>Status</th><th>Trained</th><th>By</th><th>Network</th><th class="n">All 6 found</th>
 <th class="n">Mean</th><th class="n">Blind</th><th class="n">Match tracked</th><th class="n">Own val mAP50 / 50-95</th></tr>
@@ -218,13 +238,15 @@ columns do. Details in <a href="{SOURCE}/docs/MODELS.md">MODELS.md</a>, and how 
 
 def history_html(data: dict, history_svg: str) -> str:
     rows = "".join(f'<tr><td>{d["date"]}</td><td class="n">{"—" if d["model"] is None else f"{d["model"]:.1f}%"}</td>'
-                   f'<td class="n">{d["features"]:.1f}%</td></tr>' for d in reversed(data["history"]))
+                   f'<td class="n">{d["features"]:.1f}%</td><td class="n">{d["project"]:.1f}%</td></tr>'
+                   for d in reversed(data["history"]))
     return page("Tengen progress history", "history.html", f"""
 <h1>Progress history</h1>
 {history_svg}
 <p class="note"><b style="color:#388bfd">Model</b>: the held-out score of the model that was current that day.
-<b style="color:#2ea043">Features</b>: the share of the plan's strategy features built by that day.</p>
-<table><tr><th>Date</th><th class="n">Model: all six found</th><th class="n">Features built</th></tr>{rows}</table>
+<b style="color:#2ea043">Features</b>: the share of the plan's strategy features built by that day.
+<b style="color:#db61a2">Project</b>: the share of the whole project done by that day.</p>
+<table><tr><th>Date</th><th class="n">Model: all six found</th><th class="n">Features built</th><th class="n">Project done</th></tr>{rows}</table>
 """)
 
 
@@ -239,7 +261,8 @@ def build(out: Path, today: date | None = None) -> None:
     history_svg = status.to_svg(status.history_scene(models, today))
     (out / "progress.svg").write_text(progress_svg + "\n", encoding="utf-8")
     (out / "history.svg").write_text(history_svg + "\n", encoding="utf-8")
-    for name in ("status.svg", "badge-heldout.svg", "badge-features.svg", "badge-tracking.svg", "badge-model.svg"):
+    for name in ("status.svg", "badge-heldout.svg", "badge-features.svg", "badge-project.svg",
+                 "badge-tracking.svg", "badge-model.svg"):
         shutil.copyfile(status.OUT / name, out / name)
     shutil.copyfile(ROOT / "brand" / "tengen-mark.svg", out / "tengen-mark.svg")
     shutil.copyfile(ROOT / "docs" / "assets" / "hero.jpg", out / "hero.jpg")

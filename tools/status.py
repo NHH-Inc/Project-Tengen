@@ -24,7 +24,7 @@ from datetime import date, timedelta
 from html import escape
 from math import ceil, sqrt
 
-from ingest.strategy.catalogue import FEATURES, built
+from ingest.strategy.catalogue import FEATURES, PROJECT, built, project_built
 from tools.models import ROOT, models_with_scores
 
 OUT = ROOT / "docs" / "status"
@@ -36,6 +36,7 @@ DONE = "#2ea043"
 TODO = "#6e7681"
 MODEL_COLOUR = "#388bfd"
 FEATURE_COLOUR = "#2ea043"
+PROJECT_COLOUR = "#db61a2"  # blue/green/pink pass the CVD check on #0d1117; amber does not
 WIDTH, HEIGHT = 1100, 800
 
 
@@ -185,9 +186,9 @@ def event_groups(per_frame: dict[str, int]) -> list:
     return sorted(groups.items(), key=lambda kv: (-len(kv[1]), kv[0]))
 
 
-def feature_groups() -> list:
+def feature_groups(items=None) -> list:
     groups: dict[str, list] = {}
-    for category, label, description, added in FEATURES:
+    for category, label, description, added in (FEATURES if items is None else items):
         hover = f"{description}: " + (f"built {added}" if added else "not built yet")
         groups.setdefault(category, []).append((added is not None, hover, label))
     return sorted(groups.items(), key=lambda kv: -len(kv[1]))
@@ -195,11 +196,12 @@ def feature_groups() -> list:
 
 # ----------------------------------------------------------------------------- history
 
-def history_series(models: list[dict], start: date, end: date) -> tuple[list, list, list]:
-    """Daily values: the then-current model's held-out score, and the share of features built."""
+def history_series(models: list[dict], start: date, end: date) -> tuple[list, list, list, list]:
+    """Daily values: the then-current model's held-out score, the share of features built, and the
+    share of the whole project done."""
     trained = sorted((m for m in models if m["heldout"] and not m.get("export_of")),
                      key=lambda m: m["trained_on"])
-    days, model_values, feature_values = [], [], []
+    days, model_values, feature_values, project_values = [], [], [], []
     day = start
     while day <= end:
         stamp = day.isoformat()
@@ -207,8 +209,9 @@ def history_series(models: list[dict], start: date, end: date) -> tuple[list, li
         days.append(day)
         model_values.append(current[-1]["heldout"]["full_share"] if current else None)
         feature_values.append(built(stamp) / len(FEATURES))
+        project_values.append(project_built(stamp) / len(PROJECT))
         day += timedelta(days=1)
-    return days, model_values, feature_values
+    return days, model_values, feature_values, project_values
 
 
 def chart(scene: Scene, x: float, y: float, w: float, h: float, days: list,
@@ -234,12 +237,13 @@ def chart(scene: Scene, x: float, y: float, w: float, h: float, days: list,
                        fill=colour_hex, bold=True))
 
 
-def _titles(models: list[dict]) -> tuple[str, str]:
+def _titles(models: list[dict]) -> tuple[str, str, str]:
     current = next(m for m in models if m["status"] == "current")
     h = current["heldout"]
-    n = built()
-    return (f"Held-out frames: {current['id']} finds all six in {h['full_share']:.1%} ({h['full_frames']}/{h['frames']})",
-            f"Strategy features: {n / len(FEATURES):.1%} ({n}/{len(FEATURES)})")
+    n, p = built(), project_built()
+    return (f"Held-out: {current['id']} finds all six in {h['full_share']:.1%} ({h['full_frames']}/{h['frames']})",
+            f"Scouting features: {n / len(FEATURES):.0%} ({n}/{len(FEATURES)})",
+            f"Whole project: {p / len(PROJECT):.0%} ({p}/{len(PROJECT)})")
 
 
 def _history(models: list[dict], today: date | None):
@@ -249,15 +253,17 @@ def _history(models: list[dict], today: date | None):
 
 def _treemaps(scene: Scene, models: list[dict], top: float = 34) -> None:
     current = next(m for m in models if m["status"] == "current")
-    held, features = _titles(models)
-    treemap(scene, 6, top, 528, 300, held, event_groups(current["heldout"]["per_frame"]))
-    treemap(scene, 564, top, 528, 300, features, feature_groups())
+    held, features, project = _titles(models)
+    treemap(scene, 6, top, 352, 300, held, event_groups(current["heldout"]["per_frame"]))
+    treemap(scene, 374, top, 352, 300, features, feature_groups())
+    treemap(scene, 742, top, 352, 300, project, feature_groups(PROJECT))
 
 
 def _chart(scene: Scene, models: list[dict], top: float, today: date | None) -> None:
-    days, model_values, feature_values = _history(models, today)
+    days, model_values, feature_values, project_values = _history(models, today)
     chart(scene, 60, top, 900, 360, days,
-          [("Model", MODEL_COLOUR, model_values), ("Features", FEATURE_COLOUR, feature_values)])
+          [("Model", MODEL_COLOUR, model_values), ("Features", FEATURE_COLOUR, feature_values),
+           ("Project", PROJECT_COLOUR, project_values)])
 
 
 def build_scene(models: list[dict], today: date | None = None) -> Scene:
@@ -420,6 +426,8 @@ def build() -> list:
     features = built() / len(FEATURES)
     write("badge-heldout.svg", badge("held-out*", f"{share:.1%}", score_colour(share)))
     write("badge-features.svg", badge("features", f"{features:.1%}", score_colour(features)))
+    project = project_built() / len(PROJECT)
+    write("badge-project.svg", badge("project", f"{project:.0%}", score_colour(project)))
     write("badge-model.svg", badge("model", f"{current['id']} · {current['architecture']}", "#2f81f7"))
     pipeline = (current.get("pipeline") or {}).get("all_six_tracked_share")
     if pipeline is not None:
