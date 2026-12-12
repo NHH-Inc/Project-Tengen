@@ -35,7 +35,7 @@ for rel in ("contracts", "analysis/config", "fixtures/2026casf_qm42", "brand/ten
     if source.exists():
         datas.append((str(source), rel))
 
-ICON = ROOT / "brand" / "tengen.ico"  # optional; make one from brand/tengen-mark.svg if wanted
+ICON = ROOT / "brand" / "tengen.ico"  # written by brand/make_emoji.py from the Discord server icon
 
 a = Analysis(
     [str(ROOT / "tengen.py")],
