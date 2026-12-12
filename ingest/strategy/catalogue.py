@@ -79,7 +79,7 @@ PROJECT: list[tuple[str, str, str, str | None]] = [
     ("Ship", "Library", "Match library with timestamps and path overlays", "2026-10-31"),
     ("Ship", "AScope", "AdvantageScope export", "2026-10-31"),
     ("Ship", "Site", "Project site with live status pages", "2026-10-13"),
-    ("Ship", "Discord", "Discord server, bot and model posts", "2026-09-03"),
+    ("Ship", "Discord", "A Discord home: now a Project Tengen category in 801 Horsepower's server", "2026-09-03"),
     ("Ship", "Exe", "Windows exe verified end to end", None),
     ("Ship", "Hardening", "API rate limiting and a threat-model note", None),
     ("Ship", "Storage", "Team video library on local storage", None),

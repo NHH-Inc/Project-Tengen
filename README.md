@@ -13,7 +13,6 @@
   <a href="https://nhh-inc.github.io/Project-Tengen/progress.html#features"><img src="docs/status/badge-features.svg" alt="features"></a>
   <a href="https://nhh-inc.github.io/Project-Tengen/progress.html"><img src="docs/status/badge-heldout.svg" alt="held-out"></a>
   <a href="https://nhh-inc.github.io/Project-Tengen/progress.html#models"><img src="docs/status/badge-tracking.svg" alt="tracked"></a>
-  <a href="https://discord.gg/sZqMP3JEbb"><img src="https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white" alt="Discord"></a>
 </p>
 
 <p align="center">
@@ -23,8 +22,7 @@
   <a href="docs/HOW-TENGEN-WORKS.md">How it works</a> ·
   <a href="docs/OUTCOME-MODEL.md">Predictions</a> ·
   <a href="docs/VISION-UPGRADES.md">Vision</a> ·
-  <a href="docs/MODELS.md">Models</a> ·
-  <a href="https://discord.gg/sZqMP3JEbb">Discord</a>
+  <a href="docs/MODELS.md">Models</a>
 </p>
 
 ![Tengen on a 2026 Championship match: tracked robots, and every path and shot of the match from above](docs/assets/hero.jpg)
@@ -34,7 +32,7 @@ path and shot (yellow) of the match from above, from the field's own AprilTags.<
 
 ## At a glance
 
-| **18,163** | **0.1444** | **64.5%** | **68%** | **29 / 29** | **697** |
+| **18,163** | **0.1444** | **64.5%** | **68%** | **29 / 29** | **698** |
 |:---:|:---:|:---:|:---:|:---:|:---:|
 | 2026 matches predicted, each before it was played | win-probability Brier score (Statbotics: 0.1483) | held-out frames where the detector finds all six robots | of a Championship match with all six robots tracked (was 25%) | scouting features built from real robot data | automated tests |
 
@@ -161,7 +159,7 @@ Details: [DESKTOP.md](docs/DESKTOP.md). The web app and ingest service:
 
 Built by FRC students: Justin ([@ComplexKing](https://github.com/ComplexKing)), Robert
 ([@rtrod](https://github.com/rtrod)) and Nathaniel ([@shenjiatv-jpg](https://github.com/shenjiatv-jpg)).
-Questions, footage and help are welcome on [Discord](https://discord.gg/sZqMP3JEbb).
+Questions, footage and help are welcome in [GitHub issues](https://github.com/NHH-Inc/Project-Tengen/issues).
 
 ## Credits and disclaimer
 
