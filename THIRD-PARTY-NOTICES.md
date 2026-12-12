@@ -49,8 +49,6 @@ The current detector, robot-v3, is a YOLO11 model trained and run with
 
 - **FRC field AprilTag layouts** come from WPILib (BSD-3-Clause); see
   [contracts/fields/2026-apriltags.ATTRIBUTION.md](contracts/fields/2026-apriltags.ATTRIBUTION.md).
-- **Third-party emoji** in `brand/emoji/third-party/` are credited in its
-  [ATTRIBUTION.md](brand/emoji/third-party/ATTRIBUTION.md).
 - **Match data** comes from [The Blue Alliance](https://www.thebluealliance.com) and
   [Statbotics](https://www.statbotics.io) under their terms of use; match video belongs to its
   publishers and is not redistributed here.
