@@ -132,3 +132,68 @@ weights/
 
 # Discord tooling for the retired Project Tengen server: kept locally, not published.
 tools/discord-bot/
+
+# Anything else that is not source code or documentation should be ignored. This is a catch-all for
+# things like temporary files, OS-specific files, and other artifacts that are not relevant to the
+# project.
+
+# Operating systems
+*.DS_Store
+._*
+.Spotlight-V100/
+.Trashes/
+.fseventsd/
+Thumbs.db
+ehthumbs.db
+desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# Editors and AI assistants
+.claude/
+.cursor/
+.fleet/
+*.sublime-project
+*.sublime-workspace
+*.swo
+*~
+.history/
+
+# Office and document lock/draft files
+~$*
+.~lock.*#
+*.docx
+*.xlsx
+*.pptx
+
+# Python tool caches and build leftovers
+.cache/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.coverage
+.coverage.*
+htmlcov/
+*.egg-info/
+*.py[cod]
+
+# Node and Vite leftovers
+npm-debug.log*
+yarn-error.log*
+.eslintcache
+.vite/
+
+# Backups, merge leftovers and scratch files
+*.bak
+*.orig
+*.rej
+*.old
+scratch/
+tmp/
+
+# Keys and certificates: never commit them
+*.pem
+*.key
+*.p12
+*.pfx
