@@ -50,7 +50,7 @@ py -3.13 -m venv .venv-desktop
 ```
 
 Afterwards, double-click **`Launch Tengen.cmd`**. The default model is `data/robot-v3.pt` when
-Robert's training-output folder is not present. pip installs CPU PyTorch. For an NVIDIA GPU,
+no newer training output is present. pip installs CPU PyTorch. For an NVIDIA GPU,
 install the CUDA build of PyTorch into the same environment and choose compute device `0`.
 
 ## Review a video
@@ -152,7 +152,7 @@ Qt video integration follows the official [QGraphicsVideoItem documentation](htt
 
 ## Packaging to a Windows app (experimental)
 
-The goal is a double-click `Tengen.exe` with no Python install (plan §7). The build works: the
+The goal is a double-click `Tengen.exe` with no Python install. The build works: the
 code is freeze-aware, the exe builds (~1.2 GB folder with CPU torch), all three background entry
 points (`--run-worker`, `--run-tracker`, `--run-publish`) import and route inside the frozen exe,
 and the GUI launches. What is **not** yet verified on a packaged build: a full end-to-end analysis

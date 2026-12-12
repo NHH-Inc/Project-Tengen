@@ -1,4 +1,4 @@
-"""Match strategy recommendations: turn team profiles into an alliance plan (PLAN-2026 section 6).
+"""Match strategy recommendations: turn team profiles into an alliance plan.
 
 Rules and statistics on top of the profiles (profile.py) and the heatmaps (heatmap.py), never a
 learned model -- the same reason as profile.py: a few matches per team is too little to fit

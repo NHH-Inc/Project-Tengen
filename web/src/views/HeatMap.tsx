@@ -38,7 +38,7 @@ export function HeatMap({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   // Playback shows paths only up to the current time, so a robot's route does not spoil ahead of
   // the video. "Whole match" lifts that to overlay every robot's full path at once -- the report
-  // view the drive team reads between matches (docs/PLAN-2026.md section 3).
+  // view the drive team reads between matches.
   const [wholeMatch, setWholeMatch] = useState(false);
   const cutoff = wholeMatch ? Infinity : currentTime;
 

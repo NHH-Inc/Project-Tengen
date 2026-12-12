@@ -59,7 +59,7 @@ Be clear on this before you go looking for a command that is not there.
 | 2. Extract frames from a segment | **works** | Part 4 |
 | 3. Label frames with the 3 local models | **works** | Part 4 |
 | 4. Human review of those labels | **external setup needed** | Roboflow project/review queue, which needs an account owner |
-| 5. Train a detector | **ready when labels exist** | Part 5 and `training\\run_rfdetr.ps1` on Robert's CUDA machine |
+| 5. Train a detector | **ready when labels exist** | Part 5 and `training\\run_rfdetr.ps1` on an NVIDIA (CUDA) machine |
 | 6. Analyse a match (the C++ backend) | **baseline ready** | decodes real MP4s, and runs RF-DETR ONNX + IoU tracking when a local model is configured |
 | 7. Review results in the web app | **works** | Part 2 |
 
@@ -468,8 +468,7 @@ copy this one's mistakes — that is why step 4 in the table above exists.
 
 ## Part 5 — training
 
-Training is deliberately separate from ingest: it belongs on Robert's NVIDIA/CUDA machine, not
-Justin's AMD Windows machine. The script creates its own environment and trains only a one-class
+Training is deliberately separate from ingest: it belongs on an NVIDIA/CUDA machine. The script creates its own environment and trains only a one-class
 robot detector.
 
 ```powershell
@@ -482,7 +481,7 @@ robot detector.
   --output data\datasets\robot-v1 `
   --allow-unreviewed
 
-# On Robert's RTX 3060 machine only.
+# On an NVIDIA (CUDA) machine only.
 .\training\run_rfdetr.ps1 -Dataset data\datasets\robot-v1 -Output data\models\robot-v1
 ```
 
@@ -490,7 +489,7 @@ It uses RF-DETR Small, `640px`, 100 epochs, and `batch-size auto`. The exported 
 `data\models\robot-v1\onnx\inference_model.onnx`. Full directions are in `training\README.md`.
 
 The remaining human setup is still real work: create the Roboflow project/review queue, review
-the proposals, and export those reviewed labels. Detector labels are `(image, box)`; Nathaniel's
+the proposals, and export those reviewed labels. Detector labels are `(image, box)`; the
 separate team-ID model is a **classifier** over human-confirmed `(crop, team)` examples from web
 track corrections. It cannot be trained honestly until those corrections exist.
 

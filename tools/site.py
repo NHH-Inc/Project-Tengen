@@ -259,7 +259,7 @@ model finds at least six robots (six play; a stacked broadcast can show them twi
 <a href="{SOURCE}/training/registry/heldout_events.json">heldout_events.json</a>.</p>
 {table("Strategy features by category", "features", "Category", data["features"]["groups"], "Built")}
 <table><tr><th>Category</th><th>Feature</th><th>What it measures</th><th>Built</th></tr>{feature_rows}</table>
-<p class="note">The catalogue is the plan's (<a href="{SOURCE}/docs/STRATEGY-PLAN.md">STRATEGY-PLAN.md</a>), listed in
+<p class="note">The catalogue is the plan's (<a href="{SOURCE}/docs/FEATURES.md">FEATURES.md</a>), listed in
 <a href="{SOURCE}/ingest/strategy/catalogue.py">catalogue.py</a>. A feature counts when the strategy layer computes it
 from real data; partial work does not.</p>
 {table("Whole project by area", "project", "Area", data["project"]["groups"], "Done")}

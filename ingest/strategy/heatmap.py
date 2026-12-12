@@ -1,10 +1,10 @@
 """Scoring heatmap and effective zones: where a team scores on the field, across matches.
 
 Built from scoring locations only, so it holds for practice matches too. In a practice match a
-team is testing systems, so its *movement* is noise -- but *where it scores* is still real signal
-(docs/PLAN-2026.md, section 5: "if we see where they score, we are developing an effective zone").
+team is testing systems, so its *movement* is noise -- but *where it scores* is still real signal:
+if we see where they score, we are developing an effective zone.
 
-Recent matches count for more. Over an event, robots and the field "get smarter" (Noah's note):
+Recent matches count for more. Over an event, robots and the field "get smarter" (a coach's note):
 what a team does in its last qualifier predicts the playoffs better than its first match, so the
 weight of a match halves every `RECENCY_HALF_LIFE` matches back from the latest. Practice matches
 are treated as the oldest context -- their scoring spots are trusted, but weighted least.

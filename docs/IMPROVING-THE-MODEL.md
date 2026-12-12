@@ -74,8 +74,8 @@ checked, because an empty file the labeller never opened looks the same.
 ipy -m ingest.collection.dataset_merge --into data\datasets\frc-robots-v4 data\datasets\robot-yolo11n-reviewed-aug data\label-packs\hard-2026-10-20
 ```
 
-- `robot-yolo11n-reviewed-aug` is v3's training set and lives on Robert's machine; get a copy
-  first (or start from `frc-robots-merged`, which is here).
+- `robot-yolo11n-reviewed-aug` is v3's training set and is not in the repository; get a copy
+  from the team first (or start from `frc-robots-merged`, which is here).
 - Always a **new** folder; the tool refuses to overwrite one.
 - Splits are by source image, so near-duplicates never straddle train and val.
 - Add `--keep-empty` **only** if every frame in every source was reviewed. Otherwise empty label
@@ -97,7 +97,7 @@ Things worth trying, one at a time so you know which helped:
 - `model=yolo11s.pt` (bigger network, slower: check it still keeps up with near-live);
 - more epochs only if the val curves in `results.png` are still improving at the end.
 
-Without the GPU, Robert's machine or CPU training (slow) works the same way; see
+Without that GPU, another NVIDIA machine or CPU training (slow) works the same way; see
 [TRAINING.md](TRAINING.md).
 
 ## Step 6: Export
@@ -136,12 +136,7 @@ v3's (0.544), and v3 finds all six robots in 64.5% of held-out frames against v1
 is the warning: 1,017 machine-labelled frames took it from v1's 41.0% down to 13.8%.
 
 If it wins: set it `current`, the old one `retired`, point the desktop and API defaults at it,
-commit the registry, the scores and the regenerated `docs/status` and `docs/MODELS.md`, and post it:
-
-```powershell
-py tools\discord-bot\post_models.py           # preview
-py tools\discord-bot\post_models.py --send    # post to #model-scoreboard and #model-training
-```
+and commit the registry, the scores and the regenerated `docs/status` and `docs/MODELS.md`.
 
 If it loses: keep it as `retired` in the registry anyway. A model that did not work, with its
 numbers, stops someone from trying the same thing again.

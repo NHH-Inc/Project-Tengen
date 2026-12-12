@@ -1,10 +1,9 @@
 # One shared instance
 
-> Deciding *where* to host it, or wondering where the videos and images go?
-> **`docs/HOSTING.md`** answers that, including why the downloader wants a home
-> internet connection. This file is the mechanics once you have decided.
+> The downloader wants a home internet connection: YouTube blocks most datacenter IPs
+> ("sign in to confirm you're not a bot"), so the machine that downloads should be at home.
 
-How to run this so all three of us work against the same data instead of three separate copies.
+How to run one service so everyone on the team works against the same data instead of separate copies.
 
 ---
 
@@ -42,11 +41,11 @@ Someone who wants to run the full stack standalone for development can make thei
 
 ```
                     ┌─────────────────────────────┐
-   Robert  ─────────▶                             │
+   laptop  ─────────▶                             │
                     │   ONE ingest service        │──────▶  Postgres (managed)
-   Nathaniel ───────▶   + the built web app       │
+   laptop  ─────────▶   + the built web app       │
                     │   + data/segments/          │
-   Justin  ─────────▶                             │
+   laptop  ─────────▶                             │
                     └─────────────────────────────┘
 ```
 
@@ -132,7 +131,7 @@ And because that is now a different origin, the **host** has to allow it:
 
 ```bash
 # in the HOST's ingest/.env
-FRC_CORS_ORIGINS=http://localhost:5173,http://roberts-pc:5173
+FRC_CORS_ORIGINS=http://localhost:5173,http://teammate-pc:5173
 ```
 
 Comma separated, no spaces needed. Restart the service after changing it.
@@ -143,13 +142,53 @@ Anyone not editing the frontend should skip all of this and just open the host U
 
 ## What this does and does not fix
 
-**Fixes:** one set of jobs, events, tracks and corrections. A correction Robert makes is one
-Justin sees. Team stats span everyone's matches. The accuracy comparison covers everything
+**Fixes:** one set of jobs, events, tracks and corrections. A correction one person makes is one
+everyone sees. Team stats span everyone's matches. The accuracy comparison covers everything
 analysed, not a third of it.
 
-**Does not fix:** the host has to be running. If it is Justin's desktop, the system is up when
+**Does not fix:** the host has to be running. If it is someone's desktop, the system is up when
 that desktop is up. A managed Postgres at least means the *data* survives independently of the
 machine — which is most of the value, since video is a cache and re-downloadable.
 
 **Still true:** doc 2's retention rule. Segments are deleted after analysis with a 7-day grace.
 Centralising does not change that, and the host is the only machine that needs the disk for it.
+
+---
+
+## Secrets, keys and the rate limit
+
+Everything secret lives in environment variables: in Render's environment for the deployed
+service, and in `ingest/.env` locally. **None of it is ever committed** (`.gitignore` keeps `.env`,
+weights, video and service-account JSON out). If a secret lands in git history or a request log,
+treat it as burned and rotate it.
+
+| Variable | What it is | Who needs it |
+|---|---|---|
+| `DATABASE_URL` | Postgres connection string | the hosted service only |
+| `TENGEN_WRITE_KEY` | lets a client publish/edit (`X-Tengen-Key` header) | whoever publishes from the desktop app |
+| `TENGEN_READ_KEY` | lets a client read | everyone who views the site |
+| `SUPABASE_SERVICE_KEY` | signs the private video bucket's links | the hosted service only |
+
+The media-token secret is **derived** from the write/read key, not stored separately, so rotating
+a key also invalidates outstanding video tokens. Tokens are short-lived (6 h) and the page fetches
+a fresh one.
+
+**What the server enforces** (`ingest/hosted.py`)
+
+- With `TENGEN_REQUIRE_KEYS=1`, a server with no keys **closes** (503) instead of opening to anyone.
+- Read vs write split: the read key cannot publish or edit.
+- Keys travel only in the `X-Tengen-Key` header, never in URLs (URLs end up in logs).
+- Video URLs carry a **signed, expiring, per-job token**, not the key.
+- `TENGEN_PUBLISH_ONLY=1` makes the server serve published runs but refuse to run analysis.
+- **Per-IP rate limiting.** On a hosted server (keys required) each IP gets `TENGEN_RATE_LIMIT`
+  requests per minute, default **240**. Set `TENGEN_RATE_LIMIT=0` to disable. It is off for a
+  local install, and health checks are always exempt.
+
+**Rotating a key**
+
+1. Generate a new random value (`python -c "import secrets; print(secrets.token_urlsafe(24))"`).
+2. Update it in Render's environment and redeploy.
+3. Update `ingest/.env` and `data/tengen-server.json` on each machine that publishes.
+4. Re-share the new **read** key with viewers (the write key stays with publishers only).
+
+Rotate immediately after any suspected exposure, and as a habit at the start of each season.

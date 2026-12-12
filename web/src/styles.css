@@ -464,7 +464,7 @@ td.blue { color: #79c0ff; }
 .team-key form { display: flex; gap: 6px; }
 .team-key input { flex: 1; min-width: 0; }
 
-/* Match library (docs/PLAN-2026.md section 3): a match-first browse over the job list. */
+/* Match library: a match-first browse over the job list. */
 .library-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: 4px 0 14px; }
 .library-controls label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
 .library-controls select { background: var(--panel-2); border: 1px solid var(--line); color: var(--text); border-radius: 6px; padding: 4px 6px; }
@@ -492,7 +492,7 @@ td.blue { color: #79c0ff; }
 .to-library { margin-right: 8px; background: var(--panel-2); border: 1px solid var(--line); color: var(--muted); border-radius: 7px; padding: 4px 9px; font-size: 12px; }
 .to-library:hover { color: var(--text); border-color: var(--blue); }
 
-/* Match plan + pick list (PLAN-2026 sections 6/7), surfacing the strategy engines in the UI. */
+/* Match plan + pick list, surfacing the strategy engines in the UI. */
 .plan-pick { display: grid; gap: 8px; margin: 4px 0 12px; }
 .plan-row { display: flex; align-items: flex-start; gap: 10px; }
 .plan-tag { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; padding: 3px 7px;
@@ -513,7 +513,7 @@ table.picklist td.team { font-weight: 600; }
 table.picklist td.score { color: #79c0ff; font-weight: 600; }
 .linkish { background: none; border: none; color: var(--accent); padding: 0; font-size: 12px; text-decoration: underline; cursor: pointer; }
 
-/* Field sim (PLAN-2026 section 2): the interactive scenario view. */
+/* Field sim: the interactive scenario view. */
 .sim-controls { display: flex; align-items: center; gap: 10px; margin: 10px 0 4px; }
 .sim-controls input[type="range"] { accent-color: var(--accent); }
 

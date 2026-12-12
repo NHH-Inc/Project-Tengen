@@ -1,6 +1,6 @@
 """The scoring heatmap: where a team scores, weighted toward recent matches, practice included.
 
-These pin the behaviour the plan asks for (docs/PLAN-2026.md section 5): trust scoring locations
+These pin the intended behaviour: trust scoring locations
 even from practice, and let the latest matches count for more.
 """
 

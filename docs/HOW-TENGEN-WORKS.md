@@ -65,7 +65,7 @@ Boxes in single frames become **tracks** — "robot #3 is this path through the 
 hard part is **keeping identity through occlusion**: when a robot drives behind another or off
 the panel, the tracker must re-attach the same ID when it reappears instead of inventing a new
 robot.
-- This is the thing GRFD flagged, and it's the known weak point. There are already two fixes in
+- This is the known weak point. There are already two fixes in
   `track_yolo.py`: a **size gate** (a tiny false-positive box can't steal a real robot's ID) and
   **stale-identity recovery** (a robot that vanishes for a few seconds gets its old ID back when
   it returns). On the Champs Curie qm10 test, that took "all six robots tracked" from 25% of the
@@ -176,7 +176,7 @@ This is the part the chat was confused about, so here it is straight.
 - **The web app** is static files on **GitHub Pages** (`/Project-Tengen/app/`).
 
 **"Are we uploading annotated videos to Supabase?" — yes, but understand what and why.**
-- The *primary* thing stored is **position data** (the tracks), not video. GRFD is right that the
+- The *primary* thing stored is **position data** (the tracks), not video. The
   client can redraw the match from positions — that's already the model, and it's cheap.
 - Video is the **heavy optional extra**. The web can't stream the original from YouTube (YouTube
   refuses cloud servers — that "sign in to confirm you're not a bot" wall), and a local recording
@@ -185,11 +185,10 @@ This is the part the chat was confused about, so here it is straight.
   on it in the browser" feature, nothing more.
 - **The ~100-match ceiling** everyone's worried about is purely the video copies filling the free
   Supabase bucket (50 MB-per-file limit, limited total). The position data is tiny by comparison.
-  So the storage decision in the plan is really "do we keep paying the video tax, and if so
-  where" — the data itself is not the problem. (See the plan, §Storage.)
+  So the storage question is really "do we keep paying the video tax, and if so where" — the
+  data itself is not the problem.
 
-**Security — what's actually in place** (pistol's "weak sites get owned in 24h" is fair, so here's
-the current posture, in `ingest/hosted.py`):
+**Security — what's actually in place** (`ingest/hosted.py`):
 - Reading and writing both require a **key** sent in a header (`X-Tengen-Key`), never in the URL
   (URLs end up in server logs — that exact leak happened once and got fixed).
 - Separate **read** vs **write** keys; the read key can't publish.
@@ -197,17 +196,14 @@ the current posture, in `ingest/hosted.py`):
 - Video links are **signed, expiring tokens** scoped to one match, not the key.
 - Secrets live in Render/`.env`, never in the repo. The repo's `.gitignore` keeps weights, video,
   `.env`, and service-account JSON out.
-- This is a sane baseline, not a finished audit. Hardening is a named line in the plan.
+- This is a sane baseline, not a finished audit: a written threat model is still to do.
 
-Full detail: `docs/HOSTING.md`, `docs/WEB-AND-API.md`, `docs/media-streaming.md`.
+Full detail: `docs/CENTRAL-SETUP.md`, `docs/WEB-AND-API.md`, `docs/media-streaming.md`.
 
 ---
 
 ## 6. The supporting cast
 
-- **Discord bot** (`tools/discord-bot/`) — dependency-free REST client (`discord_api.py`). Posts
-  the model scoreboard and status graphics, announces releases, manages the server. `backup.py`
-  takes a full server backup. The bot has Administrator; that's power to respect.
 - **Corrections** — when you fix a team number or delete a bad event in either app, that's stored
   as a **correction** (`ingest/corrections.py`) layered over the raw analysis, so the model's
   mistakes get overridden without re-running anything and the fix reaches the strategy layer.
@@ -229,11 +225,11 @@ Full detail: `docs/HOSTING.md`, `docs/WEB-AND-API.md`, `docs/media-streaming.md`
 | Understand the engine's stages | `ingest/yolo_orchestrator.py`, `ingest/orchestrator.py` |
 | See what the API offers | routes in `ingest/main.py` + `ingest/hosted.py` |
 | Touch detection/tracking | `training/track_yolo.py`, `docs/TRACKING-IDENTITY.md` |
-| Touch strategy | `ingest/strategy/`, `docs/STRATEGY-PLAN.md` |
+| Touch strategy | `ingest/strategy/`, `docs/FEATURES.md` |
 | Understand a data shape | `docs/frc-scouting-0-contract.md` (Doc 0), `contracts/` |
 | Improve the model | `docs/IMPROVING-THE-MODEL.md`, `training/registry/` |
 | Change the web app | `web/src/` (`App.tsx`, `views/`, `api/`) |
-| Hosting / deploy | `docs/HOSTING.md`, `ingest/hosted.py` |
+| Hosting / deploy | `docs/CENTRAL-SETUP.md`, `ingest/hosted.py` |
 
 If one sentence has to survive: **footage → six tracked robots → real-field positions →
 clock-aligned behaviour → profiles and counters, one engine behind three front-ends, with every

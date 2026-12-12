@@ -99,7 +99,7 @@ model. Details: [MODELS.md](docs/MODELS.md), [VISION-UPGRADES.md](docs/VISION-UP
 [![status](docs/status/status.svg)](https://nhh-inc.github.io/Project-Tengen/progress.html)
 
 <sub>Held-out: one cell per frame, one block per event. Scouting features: the
-[plan's catalogue](docs/STRATEGY-PLAN.md#the-feature-catalogue-layer-3), one cell each. Whole
+[feature catalogue](docs/FEATURES.md), one cell each. Whole
 project: everything Tengen is meant to do, from seeing robots to shipping the app; an item counts
 when it is on main and has run on real data, and the open ones say what they need. All of it is
 generated from [`training/registry`](training/registry) and
@@ -149,11 +149,10 @@ Details: [DESKTOP.md](docs/DESKTOP.md). The web app and ingest service:
 | [How Tengen works](docs/HOW-TENGEN-WORKS.md) | The whole system in plain words |
 | [Doc 0](docs/frc-scouting-0-contract.md) | The shared contract. Read before changing a data format. |
 | [Outcome model](docs/OUTCOME-MODEL.md) · [Vision upgrades](docs/VISION-UPGRADES.md) | What was measured, and how |
-| [Strategy plan](docs/STRATEGY-PLAN.md) · [2026 plan](docs/PLAN-2026.md) | Where Tengen is going |
+| [Features](docs/FEATURES.md) | The 29 behaviours Tengen measures, and how they become counters |
 | [Models](docs/MODELS.md) · [Improving the model](docs/IMPROVING-THE-MODEL.md) | Every detector, and how to beat the current one |
 | [Desktop](docs/DESKTOP.md) · [Web and API](docs/WEB-AND-API.md) · [Running](docs/RUNNING.md) | Using it |
 | [Training](docs/TRAINING.md) · [Labelling](docs/LABELLING.md) | Building models |
-| [Decisions](docs/DECISIONS.md) | Why things are the way they are |
 
 ## Team
 
